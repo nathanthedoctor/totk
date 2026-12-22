@@ -1,5 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 
+// Read before the client below consumes the address: these come from the link in a
+// "reset your password" email.
+export const openedResetLink = /[#&]type=recovery/.test(location.hash)
+export const openedDeadLink = /[#&]error_code=/.test(location.hash)
+if (openedDeadLink) history.replaceState(null, '', location.pathname)
+
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_KEY,

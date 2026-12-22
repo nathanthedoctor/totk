@@ -147,8 +147,9 @@ frontend code or in this repo, because the repo is public.
 - Never change `rp_id`: every passkey is tied to that address.
 - Passkey settings must be set in the Supabase dashboard; `supabase config push` skips them.
 - Phones: the same site, installable to the home screen (manifest and icons in `public/`).
-- Still missing: "Forgot password", which needs an email sender. Supabase's built-in one only
-  reaches project members.
+- Reset emails only reach members of the Supabase project until a real email sender (SMTP) is set
+  under Authentication > Emails in the dashboard.
+- Winning animation: three candidates in `previews/win-animations.html`, waiting for a choice.
 
 ## Look and feel
 

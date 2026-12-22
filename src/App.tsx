@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
+import { AccountMenu } from './AccountMenu'
 import { Loading } from './art'
 import { useAuth, type Auth } from './auth'
 import { Challenges } from './Challenges'
 import { GamePage } from './GamePage'
+import { History } from './History'
 import { Lobby } from './Lobby'
 import { NewGame } from './NewGame'
 import { Rules } from './Rules'
 import { Settings } from './Settings'
-import { PickName, SignIn } from './SignIn'
+import { NewPassword, PickName, SignIn } from './SignIn'
 
 function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '')
@@ -24,6 +26,7 @@ function useRoute() {
 }
 
 function Page({ route, auth }: { route: string; auth: Auth }) {
+  if (auth.state === 'resetting') return <NewPassword onDone={auth.done} />
   if (route === 'rules') return <Rules />
   if (route === 'challenges') return <Challenges />
   const code = route.match(/^game\/([a-z]+)$/i)?.[1].toUpperCase()
@@ -46,6 +49,7 @@ function Page({ route, auth }: { route: string; auth: Auth }) {
   }
   const { player } = auth
   if (route === 'new') return <NewGame />
+  if (route === 'history') return <History player={player} />
   if (route === 'settings') return <Settings player={player} onRenamed={auth.setPlayer} />
   if (code) return <GamePage key={code} code={code} player={player} />
   return <Lobby player={player} />
@@ -62,7 +66,7 @@ export function App() {
         <a href="#/rules" aria-current={current('rules')}>Rules</a>
         <a href="#/challenges" aria-current={current('challenges')}>Challenges</a>
         {auth.state === 'ready' && (
-          <a className="who" href="#/settings" aria-current={current('settings')} title="Settings">{auth.player.username}</a>
+          <AccountMenu key={route} name={auth.player.username} />
         )}
       </nav>
       <Page route={route} auth={auth} />

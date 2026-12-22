@@ -10,11 +10,16 @@ port = 56321
 port = 56322
 shadow_port = 56320
 
+[local_smtp]
+enabled = true
+port = 56324
+
 [analytics]
 enabled = false
 
 [auth]
 site_url = "http://localhost:5180"
+additional_redirect_urls = ["http://localhost:5181/**"]
 enable_signup = true
 minimum_password_length = 8
 
@@ -37,6 +42,7 @@ project_id = "rqstbntsybohzdslbwvh"
 
 [remotes.production.auth]
 site_url = "https://totk-bingo.pages.dev"
+additional_redirect_urls = []
 
 [remotes.production.auth.webauthn]
 rp_display_name = "TotK Bingo"

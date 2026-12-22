@@ -168,7 +168,12 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
             Confirm win
           </button>
         )}
-        {winner && <a className="button" href="#/">Back to the lobby</a>}
+        {winner && (
+          <div className="row">
+            <a className="button" href="#/">Lobby</a>
+            <a className="button" href="#/history">History</a>
+          </div>
+        )}
         {(markError || error) && <p className="error" role="alert">{markError || error}</p>}
 
         {others.length > 0 && (
@@ -191,7 +196,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           </div>
         )}
 
-        {game.host_id === player.id && (
+        {game.host_id === player.id && !winner && (
           <div className="manage">
             {deleting ? (
               <>

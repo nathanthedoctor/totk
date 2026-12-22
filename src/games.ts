@@ -62,6 +62,21 @@ export async function fetchGames(): Promise<Game[]> {
   return data.map(byJoinTime)
 }
 
+export type FinishedGame = Game & { elapsed_ms: number; winner_id: string; finished_at: string }
+
+export async function fetchHistory(playerId: string): Promise<FinishedGame[]> {
+  const { data, error } = await supabase
+    .from('games')
+    .select(`${GAME_FIELDS}, elapsed_ms, winner_id, finished_at, mine:game_players!inner (player_id)`)
+    .eq('status', 'finished')
+    .eq('mine.player_id', playerId)
+    .order('finished_at', { ascending: false })
+    .limit(200)
+    .returns<FinishedGame[]>()
+  if (error) throw new Error(error.message)
+  return data.map(byJoinTime)
+}
+
 export async function fetchGame(code: string): Promise<GameDetail | null> {
   const { data, error } = await supabase
     .from('games')

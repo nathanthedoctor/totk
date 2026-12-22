@@ -37,6 +37,7 @@ export function Lobby({ player }: { player: Player }) {
         <>
           {mine.length > 0 && <GameList title="Your games" games={mine} action={(g) => (g.status === 'waiting' ? 'Open' : 'Resume')} />}
           <GameList title="Open games" games={open} action={() => 'Join'} empty="Nobody is waiting right now. Start a game and share the link." />
+          <p className="more"><a href="#/history">Your finished games</a></p>
           {running.length > 0 && <GameList title="Already under way" games={running} />}
         </>
       )}

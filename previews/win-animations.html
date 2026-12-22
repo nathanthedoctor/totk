@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winning animations</title>
+<meta name="claude:search" content="Three playable winning animations for a multiplayer bingo game, shown on a sample 5x5 board. Pick Fuse, Recall or Ascend and replay each one. Dark board with glowing red and blue player squares. A side by side motion preview for choosing one.">
+<style>
+:root{color-scheme:dark;--bg:#121715;--surface:#1a211e;--line:#2f3a35;--ink:#e9ede6;--muted:#9daaa2;--glow:#8fe3b5;--win:#ff7a66;--other:#5db4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Avenir Next','Segoe UI',system-ui,sans-serif;overflow-x:clip}
+html,main{overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 48px;display:grid;gap:24px 48px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:2rem;line-height:1.1;margin:0 0 20px}
+.choices{display:grid;gap:10px}
+.choices button{font:inherit;color:inherit;text-align:left;background:transparent;border:1px solid var(--line);border-radius:8px;padding:14px 16px;cursor:pointer}
+.choices button:hover{border-color:var(--muted)}
+.choices [aria-pressed=true]{background:var(--surface);border-color:var(--glow)}
+.choices strong{display:block;font-size:1.125rem}
+.choices span{color:var(--muted);font-size:.9375rem}
+#again{font:inherit;font-weight:600;margin-top:16px;min-height:44px;padding:8px 20px;border:0;border-radius:6px;background:var(--glow);color:#10241a;cursor:pointer}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.note{color:var(--muted);font-size:.875rem;margin:16px 0 0}
+.stage{position:relative;width:100%;max-width:600px;margin:0 auto;padding:36px 0;perspective:1100px}
+.clock{position:absolute;top:0;left:0;right:0;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;transform-style:preserve-3d}
+.tile{position:relative;aspect-ratio:1;border-radius:6px;background:var(--surface);display:grid;place-items:center;text-align:center;padding:6px;font-size:clamp(.625rem,2.1vw,.875rem);line-height:1.2;overflow:hidden;will-change:transform}
+.tile b{position:relative;font-weight:400}
+.tile .stamp{position:absolute;inset:0;display:grid;place-items:center;opacity:0}
+.tile .stamp svg{width:80%;fill:#14110f;opacity:.2}
+.tile.a{background:var(--win);color:#14110f}.tile.a b{font-weight:600}.tile.a .stamp{opacity:1}
+.tile .badge{position:absolute;right:4px;bottom:4px;width:20px;height:20px;border-radius:50%;background:var(--bg);display:none;place-items:center}
+.tile .badge svg{width:12px;fill:var(--other)}
+.tile.b .badge{display:grid}
+canvas{position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);pointer-events:none;z-index:3}
+.ring{position:absolute;left:50%;top:50%;width:118%;translate:-50% -50%;color:var(--glow);opacity:0;pointer-events:none;z-index:0}
+.board{z-index:1}
+.banner{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;text-align:center;opacity:0;pointer-events:none}
+.banner svg{width:clamp(72px,18vw,120px);fill:var(--win);filter:drop-shadow(0 0 24px var(--win))}
+.banner p{margin:8px 0 0;font-size:clamp(2.25rem,9vw,4rem);font-weight:700;line-height:1;text-shadow:0 2px 24px #000,0 0 4px #000}
+.banner small{font-size:1.125rem;margin-top:10px;text-shadow:0 0 8px #000}
+@media(min-width:900px){main{grid-template-columns:320px minmax(0,1fr);align-items:center;min-height:100vh}}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Winning animations</h1>
+    <div class="choices" id="choices">
+      <button id="pick-fuse" aria-pressed="true"><strong>Fuse</strong><span>The winning squares lift, stick together with glowing strands, then slam down. The shockwave flips the whole board to the winner's colour.</span></button>
+      <button id="pick-recall" aria-pressed="false"><strong>Recall</strong><span>Time runs backwards to an empty board, then the whole match replays in seconds, both players' moves in order, up to the winning line.</span></button>
+      <button id="pick-ascend" aria-pressed="false"><strong>Ascend</strong><span>The board breaks apart and falls away. The winning squares rise on a column of light and float.</span></button>
+    </div>
+    <button id="again">Play again</button>
+    <p class="note">Sample game: red wins on the diagonal. In the real game it uses the winner's own colour and symbol.</p>
+  </div>
+  <div class="stage" id="stage">
+    <div class="clock" id="clock"></div>
+    <svg class="ring" id="ring" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="100" cy="100" r="96" stroke-width="1"/><circle cx="100" cy="100" r="90" stroke-width="6" stroke-dasharray="3 8 14 8 3 20.55" opacity=".7"/></svg>
+    <div class="board" id="board"></div>
+    <canvas id="fx"></canvas>
+    <div class="banner" id="banner" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><p>You win!</p><small>1:42:07</small></div>
+  </div>
+</main>
+<script>
+{
+const FLAME='<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg>'
+const DROP='<svg viewBox="0 0 24 24"><path d="M12 2c4 5 7 8 7 12.5a7 7 0 0 1-14 0C5 10 8 7 12 2z"/></svg>'
+const TEXT=['Cook an omelette','Build a motorcycle','Defeat a Frox','Ride a dragon','Increase stamina','Find 8 lightroots','Collect an item set','Activate 3 towers','Get arrested in Gerudo town','Break 10 weapons','Defeat a Molduga','Reunite a Korok with its friend','Cook a pizza','Complete a Colosseum','Find a sage’s will','Dye something green','Build a car','Fix 15 signs','Cook a Monster Meal','Defeat Kohga 2 times','Send a Korok to space','Upgrade 1 clothing item','Cook with golden apple','Give Beedle a beetle','Defeat a Lynel']
+const LINE=[0,6,12,18,24]
+const MOVES=[['a',0],['b',3],['a',7],['b',12],['a',6],['b',16],['b',8],['a',21],['a',18],['b',0],['a',13],['b',22],['a',12],['b',17],['a',24]]
+const SECS=6127
+const $=i=>document.getElementById(i)
+const stage=$('stage'),board=$('board'),banner=$('banner'),ring=$('ring'),clock=$('clock'),cv=$('fx'),cx=cv.getContext('2d')
+board.innerHTML=TEXT.map(t=>`<div class="tile"><span class="stamp">${FLAME}</span><b>${t}</b><span class="badge">${DROP}</span></div>`).join('')
+const tiles=[...board.children]
+let run=0,anims=[],parts=[],draws=[],raf=0,last=0
+const PAD=60
+const time=s=>`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`
+const go=(el,frames,o)=>{const a=el.animate(frames,{fill:'both',easing:'ease-out',...o});anims.push(a);return a}
+const wait=(id,ms)=>new Promise((ok,no)=>setTimeout(()=>id===run?ok():no('stop'),ms))
+// Centre of a tile in canvas space, ignoring any transform on it.
+const at=i=>{const t=tiles[i];return{x:board.offsetLeft+t.offsetLeft+t.offsetWidth/2+PAD,y:board.offsetTop+t.offsetTop+t.offsetHeight/2+PAD}}
+const size=()=>tiles[0].offsetWidth
+function show(moves){tiles.forEach(t=>t.classList.remove('a','b'));moves.forEach(([p,i])=>tiles[i].classList.add(p))}
+function frame(now){
+  const dt=Math.min(.04,(now-last)/1000);last=now
+  const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);cx.globalCompositeOperation='lighter'
+  draws=draws.filter(f=>f(now,w,h)!==false);cx.globalAlpha=1
+  parts=parts.filter(p=>(p.life-=dt)>0)
+  for(const p of parts){p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;cx.globalAlpha=Math.min(1,p.life/p.max*1.6);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}
+  cx.globalAlpha=1
+  raf=parts.length||draws.length?requestAnimationFrame(frame):0
+}
+const wake=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
+const draw=f=>{draws.push(f);wake()}
+function burst(x,y,n,o={}){for(let k=0;k<n;k++){const a=Math.random()*6.283,v=(o.v||160)*(.3+Math.random()),l=(o.life||.9)*(.5+Math.random()*.8);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+(o.up||0),g:o.g??120,r:1+Math.random()*(o.r||2.4),c:Math.random()<.35?'#fff':o.c||'#ff7a66',life:l,max:l})}wake()}
+function shock(x,y,ms=900,c='#ff7a66'){const t0=performance.now(),R=size()*5;draw(n=>{const k=(n-t0)/ms;if(k>=1)return false;const e=1-(1-k)**3;cx.globalAlpha=1-k;cx.strokeStyle=c;cx.lineWidth=26*(1-k)+1;cx.beginPath();cx.arc(x,y,e*R,0,7);cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=3*(1-k);cx.stroke()})}
+function beam(pts,ms){const t0=performance.now();draw(n=>{const k=Math.min(1,(n-t0)/ms),a=pts[0],b=pts[pts.length-1],x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,p=1+.15*Math.sin(n/120);cx.lineCap='round';for(const[w,c,o]of[[26,'#ff7a66',.22],[10,'#ffb09f',.6],[3.5,'#fff',1]]){cx.globalAlpha=o;cx.strokeStyle=c;cx.lineWidth=w*p;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(x,y);cx.stroke()}if(k<1)burst(x,y,2,{v:90,life:.5})})}
+const glow=i=>go(tiles[i],[{boxShadow:'0 0 0 0 #ff7a6600'},{boxShadow:'0 0 28px 6px #ff7a66cc'}],{duration:350})
+function win(dim=true){
+  if(dim)go(board,[{filter:'brightness(1)'},{filter:'brightness(.5)'}],{duration:500})
+  go(banner,[{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:480,easing:'cubic-bezier(.2,1.3,.4,1)'})
+  const r=stage.getBoundingClientRect();burst(r.width/2+PAD,r.height/2+PAD,90,{v:380,life:1.4,g:260,r:3})
+}
+const PLAY={
+async fuse(id){
+  show(MOVES);clock.textContent=time(SECS);await wait(id,500)
+  tiles.forEach((t,i)=>LINE.includes(i)||go(t,[{},{opacity:.3,transform:'scale(.93)'}],{duration:450}))
+  const pos=LINE.map(at),mid=pos[2];let pull=0,strands=0
+  draw(n=>{ // sticky strands between neighbours, following the tiles as they are pulled in
+    if(id!==run||pull===2)return false
+    for(let k=0;k<strands;k++){const s=p=>({x:p.x+(mid.x-p.x)*.45*pull,y:p.y-14+(mid.y-p.y)*.45*pull}),a=s(pos[k]),b=s(pos[k+1]);
+      for(let j=-1;j<=1;j++){const o=Math.sin(n/140+k*2+j*2)*12*(1-pull)+j*7,nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1;cx.globalAlpha=.75;cx.strokeStyle=j?'#8fe3b5':'#eafff3';cx.lineWidth=j?6:3;cx.lineCap='round';cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2+nx/l*o*2,(a.y+b.y)/2+ny/l*o*2,b.x,b.y);cx.stroke()}}
+  })
+  for(let k=0;k<5;k++){const i=LINE[k];tiles[i].style.zIndex=5;go(tiles[i],[{},{transform:'translateY(-14px) scale(1.1)',boxShadow:'0 18px 30px #000a,0 0 24px 4px #8fe3b5aa'}],{duration:260,easing:'cubic-bezier(.2,1.6,.4,1)'});burst(pos[k].x,pos[k].y,10,{c:'#8fe3b5',v:110});if(k)strands=k;await wait(id,170)}
+  await wait(id,420)
+  LINE.forEach((i,k)=>go(tiles[i],[{transform:'translateY(-14px) scale(1.1)'},{transform:`translate(${(mid.x-pos[k].x)*.45}px,${(mid.y-pos[k].y)*.45-14}px) scale(1.16)`}],{duration:420,easing:'cubic-bezier(.6,0,.9,.4)'}))
+  const t0=performance.now();draw(n=>{if(id!==run||pull===2)return false;pull=Math.min(1,((n-t0)/420)**2)})
+  await wait(id,430)
+  LINE.forEach((i,k)=>go(tiles[i],[{transform:`translate(${(mid.x-pos[k].x)*.45}px,${(mid.y-pos[k].y)*.45-14}px) scale(1.16)`},{transform:'none',boxShadow:'0 0 0 0 #0000'}],{duration:150,easing:'ease-in'}))
+  await wait(id,140);pull=2
+  shock(mid.x,mid.y);pos.forEach(p=>burst(p.x,p.y,22,{v:300}))
+  go(board,[{transform:'none'},{transform:'translate(-9px,6px)'},{transform:'translate(8px,-5px)'},{transform:'translate(-5px,3px)'},{transform:'none'}],{duration:380})
+  tiles.forEach((t,i)=>{const c=Math.floor(i/5),d=Math.hypot(i%5-2,c-2);go(t,[{opacity:1,transform:'rotateY(0)'},{opacity:1,transform:'rotateY(90deg)'}],{duration:170,delay:d*110}).finished.then(()=>{if(id!==run)return;t.classList.remove('b');t.classList.add('a');go(t,[{opacity:1,transform:'rotateY(-90deg)'},{opacity:1,transform:'none'}],{duration:220})}).catch(()=>{})})
+  await wait(id,950);win()
+},
+async recall(id){
+  show(MOVES);clock.textContent=time(SECS);await wait(id,450)
+  go(ring,[{opacity:0,transform:'rotate(0) scale(.9)'},{opacity:.9,transform:'rotate(-200deg) scale(1)',offset:.75},{opacity:.9,transform:'rotate(-240deg) scale(1)'}],{duration:1500,easing:'ease-in-out'})
+  go(board,[{filter:'none'},{filter:'saturate(.25) sepia(.5) hue-rotate(5deg) brightness(1.1)'}],{duration:350})
+  await wait(id,300)
+  for(let k=MOVES.length;k>0;k--){show(MOVES.slice(0,k-1));clock.textContent=time(SECS*(k-1)/MOVES.length);const p=at(MOVES[k-1][1]);burst(p.x,p.y,5,{c:'#f7cc4d',v:80,life:.5,g:-60});await wait(id,62)}
+  go(board,[{filter:'saturate(.25) sepia(.5) brightness(1.1)'},{filter:'none'}],{duration:300});await wait(id,420)
+  go(ring,[{opacity:.9,transform:'rotate(-240deg)'},{opacity:.5,transform:'rotate(120deg)'}],{duration:MOVES.length*135+500,easing:'ease-in'})
+  for(let k=0;k<MOVES.length;k++){const[p,i]=MOVES[k],q=at(i),end=k===MOVES.length-1;show(MOVES.slice(0,k+1));clock.textContent=time(SECS*(k+1)/MOVES.length);go(tiles[i],[{transform:`scale(${end?1.5:1.22})`},{transform:'none'}],{duration:end?380:240});burst(q.x,q.y,end?60:8,{c:p==='a'?'#ff7a66':'#5db4ff',v:end?320:120});await wait(id,end?380:Math.max(75,190-k*9))}
+  LINE.forEach(glow);tiles.forEach((t,i)=>LINE.includes(i)||go(t,[{},{opacity:.35}],{duration:400}))
+  const pts=LINE.map(at);beam(pts,480);await wait(id,520);shock(pts[4].x,pts[4].y);await wait(id,500)
+  go(ring,[{opacity:.5},{opacity:0}],{duration:500});draws=[];win()
+},
+async ascend(id){
+  show(MOVES);clock.textContent=time(SECS);await wait(id,450)
+  for(const i of LINE){tiles[i].style.zIndex=5;glow(i);const p=at(i);burst(p.x,p.y,12);await wait(id,120)}
+  go(board,Array.from({length:12},(_,k)=>({transform:k===11?'none':`translate(${(k%2?1:-1)*(1+k*.45)}px,${(k%3-1)*k*.4}px)`})),{duration:700,easing:'linear'})
+  await wait(id,680)
+  const H=stage.clientHeight
+  tiles.forEach((t,i)=>{if(LINE.includes(i))return;const r=(Math.random()-.5)*160,x=(i%5-2)*36+(Math.random()-.5)*40;go(t,[{},{transform:`translate(${x*.25}px,-22px) rotate(${r*.08}deg)`,opacity:1,offset:.18,easing:'cubic-bezier(.5,0,1,.6)'},{transform:`translate(${x}px,${H}px) rotate(${r}deg)`,opacity:0}],{duration:1150,delay:(4-Math.floor(i/5))*70+Math.random()*160});const p=at(i);if(i%2)burst(p.x,p.y,4,{c:'#9daaa2',v:60,g:400})})
+  go(clock,[{opacity:1},{opacity:0}],{duration:400})
+  await wait(id,430)
+  const t0=performance.now(),mid=at(12),s=size();let alive=true
+  draw((n,w,h)=>{if(id!==run||!alive)return false;const k=Math.min(1,(n-t0)/700),half=s*2.7*k,g=cx.createLinearGradient(mid.x-half,0,mid.x+half,0);g.addColorStop(0,'#8fe3b500');g.addColorStop(.5,'#c8ffe1');g.addColorStop(1,'#8fe3b500');cx.globalAlpha=.26+.05*Math.sin(n/300);cx.fillStyle=g;cx.fillRect(mid.x-half,0,half*2,h);if(Math.random()<.6)parts.push({x:mid.x+(Math.random()-.5)*s*4.4,y:h,vx:0,vy:-120-Math.random()*200,g:-40,r:1+Math.random()*2,c:Math.random()<.5?'#fff':'#8fe3b5',life:2,max:2})})
+  go(ring,[{opacity:0,transform:'rotate(0) scale(.6)'},{opacity:.4,transform:'rotate(90deg) scale(.92)'}],{duration:1600})
+  LINE.forEach((i,k)=>{const p=at(i),dx=(k-2)*s*1.02+mid.x-p.x,dy=mid.y-s*1.35-p.y+Math.abs(k-2)*s*.12;const a=go(tiles[i],[{},{transform:`translate(${dx}px,${dy}px)`}],{duration:1000,delay:k*70,easing:'cubic-bezier(.3,0,.2,1)'});a.finished.then(()=>id===run&&go(tiles[i],[{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx}px,${dy-9}px)`}],{duration:1500,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:k*120})).catch(()=>{})})
+  await wait(id,1250)
+  banner.style.paddingTop=s*1.9+'px';banner.firstElementChild.style.display='none';win(false)
+}}
+let current='fuse'
+function play(name){
+  run++;current=name;anims.forEach(a=>a.cancel());anims=[];parts=[];draws=[]
+  tiles.forEach(t=>t.style.zIndex='');banner.style.paddingTop='';banner.firstElementChild.style.display=''
+  document.querySelectorAll('#choices button').forEach(b=>b.setAttribute('aria-pressed',b.id==='pick-'+name))
+  PLAY[name](run).catch(e=>{if(e!=='stop')throw e})
+}
+$('choices').addEventListener('click',e=>{const b=e.target.closest('button');if(b){play(b.id.slice(5));if(innerWidth<900)stage.scrollIntoView({behavior:'smooth',block:'center'})}})
+$('again').addEventListener('click',()=>play(current))
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){show(MOVES);clock.textContent=time(SECS)}else play('fuse')
+}
+</script>
+</body>
+</html>
