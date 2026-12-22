@@ -8,6 +8,8 @@ Multiplayer Tears of the Kingdom bingo. See [PLAN.md](PLAN.md) for the design an
     npm install
     npm run dev
 
+Publish to https://totk-bingo.pages.dev with `npm run deploy`.
+
 Database changes live in `supabase/migrations`; apply them with `supabase db push`.
 The admin password is set directly in the database and must never be committed.
 

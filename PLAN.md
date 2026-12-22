@@ -141,11 +141,14 @@ frontend code or in this repo, because the repo is public.
 - Real accounts, so that strangers who find the game could play it too. No email validation.
 - Mixed deck: half Standard, half Combat. Topics shared by both decks appear once.
 
-## Before going live
+## Live
 
-- Passkeys are tied to the site's address (`rp_id` in `supabase/config.toml`). Set the final address
-  first; changing it later breaks every passkey.
-- "Forgot password" needs an email sender. Supabase's built-in one only reaches project members.
+- https://totk-bingo.pages.dev, on Cloudflare Pages. Publish with `npm run deploy`.
+- Never change `rp_id`: every passkey is tied to that address.
+- Passkey settings must be set in the Supabase dashboard; `supabase config push` skips them.
+- Phones: the same site, installable to the home screen (manifest and icons in `public/`).
+- Still missing: "Forgot password", which needs an email sender. Supabase's built-in one only
+  reaches project members.
 
 ## Look and feel
 

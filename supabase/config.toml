@@ -26,9 +26,19 @@ enable_confirmations = false
 [auth.passkey]
 enabled = true
 
-# Passkeys are tied to rp_id for good. Set it to the site's final address before
-# anyone registers one there.
 [auth.webauthn]
 rp_display_name = "TotK Bingo"
 rp_id = "localhost"
 rp_origins = ["http://localhost:5180", "http://localhost:5181"]
+
+# The live site. Never change rp_id: every passkey is tied to it and would stop working.
+[remotes.production]
+project_id = "rqstbntsybohzdslbwvh"
+
+[remotes.production.auth]
+site_url = "https://totk-bingo.pages.dev"
+
+[remotes.production.auth.webauthn]
+rp_display_name = "TotK Bingo"
+rp_id = "totk-bingo.pages.dev"
+rp_origins = ["https://totk-bingo.pages.dev"]

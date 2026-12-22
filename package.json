@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && npx -y wrangler pages deploy dist --project-name totk-bingo --branch main"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
