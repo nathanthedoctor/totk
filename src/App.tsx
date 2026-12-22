@@ -1,22 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Loading } from './art'
+import { useAuth, type Auth } from './auth'
 import { Challenges } from './Challenges'
 import { GamePage } from './GamePage'
-import type { Player } from './games'
 import { Lobby } from './Lobby'
 import { NewGame } from './NewGame'
 import { Rules } from './Rules'
-import { SignIn } from './SignIn'
-
-const STORAGE_KEY = 'totk-bingo-player'
-
-function savedPlayer(): Player | null {
-  try {
-    const p = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    return p?.id && p?.username ? p : null
-  } catch {
-    return null
-  }
-}
+import { Settings } from './Settings'
+import { PickName, SignIn } from './SignIn'
 
 function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '')
@@ -32,40 +23,49 @@ function useRoute() {
   return route
 }
 
-export function App() {
-  const route = useRoute()
-  const [player, setPlayer] = useState(savedPlayer)
-
-  function change(next: Player | null) {
-    if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    else localStorage.removeItem(STORAGE_KEY)
-    setPlayer(next)
-  }
-
+function Page({ route, auth }: { route: string; auth: Auth }) {
+  if (route === 'rules') return <Rules />
+  if (route === 'challenges') return <Challenges />
   const code = route.match(/^game\/([a-z]+)$/i)?.[1].toUpperCase()
 
-  let page
-  if (route === 'rules') page = <Rules />
-  else if (route === 'challenges') page = <Challenges />
-  else if (!player) page = <SignIn onSignIn={change} joining={code} />
-  else if (route === 'new') page = <NewGame player={player} />
-  else if (code) page = <GamePage key={code} code={code} player={player} />
-  else page = <Lobby player={player} />
+  switch (auth.state) {
+    case 'loading':
+      return <main><Loading /></main>
+    case 'failed':
+      return (
+        <main>
+          <p className="error" role="alert">
+            Could not reach the game server. <button className="link" onClick={auth.retry}>Try again</button>
+          </p>
+        </main>
+      )
+    case 'signed-out':
+      return <SignIn joining={code} />
+    case 'needs-name':
+      return <PickName onPicked={auth.setPlayer} />
+  }
+  const { player } = auth
+  if (route === 'new') return <NewGame />
+  if (route === 'settings') return <Settings player={player} onRenamed={auth.setPlayer} />
+  if (code) return <GamePage key={code} code={code} player={player} />
+  return <Lobby player={player} />
+}
 
+export function App() {
+  const route = useRoute()
+  const auth = useAuth()
+  const current = (r: string) => (route === r ? 'page' : undefined)
   return (
     <>
       <nav className="topbar" aria-label="Main">
         <a className="brand" href="#/">TotK Bingo</a>
-        <a href="#/rules" aria-current={route === 'rules' ? 'page' : undefined}>Rules</a>
-        <a href="#/challenges" aria-current={route === 'challenges' ? 'page' : undefined}>Challenges</a>
-        {player && (
-          <span className="who">
-            <span className="name">{player.username}</span>
-            <button className="link" onClick={() => change(null)}>Sign out</button>
-          </span>
+        <a href="#/rules" aria-current={current('rules')}>Rules</a>
+        <a href="#/challenges" aria-current={current('challenges')}>Challenges</a>
+        {auth.state === 'ready' && (
+          <a className="who" href="#/settings" aria-current={current('settings')} title="Settings">{auth.player.username}</a>
         )}
       </nav>
-      {page}
+      <Page route={route} auth={auth} />
     </>
   )
 }

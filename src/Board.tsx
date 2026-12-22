@@ -6,14 +6,14 @@ import { formatTime, progress } from './progress'
 const HEARTBEAT_MS = 60_000
 
 /** Tells the server the board is open, and learns how far off this device's clock is. */
-function useServerOffset(gameId: string, playerId: string) {
+function useServerOffset(gameId: string) {
   const [offset, setOffset] = useState(0)
   useEffect(() => {
     let live = true
     const beat = async () => {
       const sent = Date.now()
       try {
-        const server = await call<number>('heartbeat', { p_player: playerId, p_game: gameId })
+        const server = await call<number>('heartbeat', { p_game: gameId })
         if (live) setOffset(server - (sent + Date.now()) / 2)
       } catch {
         // The next beat will do.
@@ -30,7 +30,7 @@ function useServerOffset(gameId: string, playerId: string) {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [gameId, playerId])
+  }, [gameId])
   return offset
 }
 
@@ -48,7 +48,7 @@ function Clock({ game, offset }: { game: GameDetail; offset: number }) {
 
 export function Board(props: { game: GameDetail; player: Player; reload: () => Promise<void> }) {
   const { game, player, reload } = props
-  const offset = useServerOffset(game.id, player.id)
+  const offset = useServerOffset(game.id)
   const { busy, error, run } = useAction()
   const [markError, setMarkError] = useState('')
   // Squares shown as changed before the server has answered.
@@ -56,7 +56,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const wanted = useRef(new Map<number, boolean>())
   const [deleting, setDeleting] = useState(false)
 
-  const ids = { p_player: player.id, p_game: game.id }
+  const ids = { p_game: game.id }
   const free = game.free_centre ? [12] : []
   const marksOf = (p: GameDetail['game_players'][number]) =>
     new Set([...p.marks.map((m) => m.position), ...free])

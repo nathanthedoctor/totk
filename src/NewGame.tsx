@@ -1,14 +1,8 @@
 import { useState } from 'react'
-import type { Deck } from './db'
-import { call, MODES, useAction, type Mode, type Player } from './games'
+import { call, DECKS, MODES, useAction, type GameDeck, type Mode } from './games'
 
-const DECKS: { id: Deck; name: string; about: string }[] = [
-  { id: 'standard', name: 'Standard', about: 'Exploring, cooking, shrines and a bit of fighting.' },
-  { id: 'combat', name: 'Combat', about: 'Nearly all fighting. Harder.' },
-]
-
-export function NewGame({ player }: { player: Player }) {
-  const [deck, setDeck] = useState<Deck>('standard')
+export function NewGame() {
+  const [deck, setDeck] = useState<GameDeck>('standard')
   const [mode, setMode] = useState<Mode>('line')
   const [freeCentre, setFreeCentre] = useState(false)
   const { busy, error, run } = useAction()
@@ -21,7 +15,6 @@ export function NewGame({ player }: { player: Player }) {
           e.preventDefault()
           void run(async () => {
             const code = await call<string>('create_game', {
-              p_player: player.id,
               p_deck: deck,
               p_mode: mode,
               p_free_centre: freeCentre,
@@ -32,10 +25,10 @@ export function NewGame({ player }: { player: Player }) {
       >
         <fieldset>
           <legend>Challenges</legend>
-          {DECKS.map((d) => (
-            <label key={d.id} className="option">
-              <input type="radio" name="deck" checked={deck === d.id} onChange={() => setDeck(d.id)} />
-              <span><strong>{d.name}</strong><span className="muted small">{d.about}</span></span>
+          {(Object.keys(DECKS) as GameDeck[]).map((d) => (
+            <label key={d} className="option">
+              <input type="radio" name="deck" checked={deck === d} onChange={() => setDeck(d)} />
+              <span><strong>{DECKS[d].name}</strong><span className="muted small">{DECKS[d].about}</span></span>
             </label>
           ))}
         </fieldset>

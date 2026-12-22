@@ -3,13 +3,14 @@ import { supabase, type Deck } from './db'
 
 export type Player = { id: string; username: string }
 export type Mode = 'line' | 'three_lines' | 'full'
+export type GameDeck = Deck | 'mixed'
 export type Status = 'waiting' | 'playing' | 'paused' | 'finished'
 
 export type Game = {
   id: string
   code: string
   host_id: string
-  deck: Deck
+  deck: GameDeck
   mode: Mode
   free_centre: boolean
   status: Status
@@ -27,7 +28,11 @@ export type GameDetail = Omit<Game, 'game_players'> & {
   game_tiles: Tile[]
 }
 
-export const DECK_NAMES: Record<Deck, string> = { standard: 'Standard', combat: 'Combat' }
+export const DECKS: Record<GameDeck, { name: string; about: string }> = {
+  standard: { name: 'Standard', about: 'Exploring, cooking, shrines and a bit of fighting.' },
+  combat: { name: 'Combat', about: 'Nearly all fighting. Harder.' },
+  mixed: { name: 'Mixed', about: 'Half Standard, half Combat, with no repeats.' },
+}
 
 export const MODES: Record<Mode, { name: string; goal: string }> = {
   line: { name: 'One line', goal: 'Complete 5 in a row: across, down or diagonal.' },
@@ -72,7 +77,7 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
 }
 
 /** Calls a game function. Throws an Error whose message is fit to show the player. */
-export async function call<T = void>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function call<T = void>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
   if (error) {
     throw new Error(error.code === 'P0001' ? error.message : 'Something went wrong. Try again.')

@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_KEY,
+  // Sessions are kept in the browser and renewed on their own until you sign out.
+  { auth: { experimental: { passkey: true } } },
 )
 
 export type Deck = 'standard' | 'combat'

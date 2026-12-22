@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Loading, Mark, MARKS, Ring } from './art'
 import { Board } from './Board'
 import {
-  call, DECK_NAMES, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
+  call, DECKS, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
 } from './games'
 
 export function GamePage({ code, player }: { code: string; player: Player }) {
@@ -53,12 +53,12 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
   const full = game.game_players.length >= MAX_PLAYERS
   const act = (fn: string, extra = {}) =>
     run(async () => {
-      await call(fn, { p_player: player.id, p_game: game.id, ...extra })
+      await call(fn, { p_game: game.id, ...extra })
       await reload()
     })
   const leave = () =>
     run(async () => {
-      await call('leave_game', { p_player: player.id, p_game: game.id })
+      await call('leave_game', { p_game: game.id })
       location.hash = '#/'
     })
 
@@ -129,7 +129,7 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
         <section>
           <h2>Rules for this game</h2>
           <dl>
-            <dt>Challenges</dt><dd>{DECK_NAMES[game.deck]}</dd>
+            <dt>Challenges</dt><dd>{DECKS[game.deck].name}</dd>
             <dt>To win</dt><dd>{MODES[game.mode].goal}</dd>
             <dt>Centre square</dt><dd>{game.free_centre ? 'Free for everyone' : 'A normal challenge'}</dd>
           </dl>

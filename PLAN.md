@@ -30,15 +30,16 @@ takes about a minute to wake. This app needs no server of its own, so we can ski
 
 ## Screens
 
-1. **Sign in**: username only. Typing an existing name signs you in as that player, so there is no
-   protection against impersonation. Fine among friends.
+1. **Sign in**: email and password, or a passkey. New players then pick a username. You stay signed
+   in on each device until you sign out.
 2. **Lobby**: New game, Your games (resume), Open games (join), Rules, Challenges.
-3. **New game**: deck (Standard or Combat), win mode, free centre square on/off.
+3. **New game**: deck (Standard, Combat or Mixed), win mode, free centre square on/off.
 4. **Waiting room**: rules for this game, who has joined, each player's colour and symbol, a link to
    share, and Start (host only).
 5. **Board**: the game itself.
 6. **Rules**: how to play and what each mode means.
-7. **Challenges**: anyone can browse. Adding, editing or retiring one needs the admin password.
+7. **Settings**: change username or password, manage passkeys. The email is fixed and private.
+8. **Challenges**: anyone can browse. Adding, editing or retiring one needs the admin password.
 
 ## Win modes
 
@@ -137,6 +138,14 @@ frontend code or in this repo, because the repo is public.
 - Supabase project "TotK Bingo" sits in its own free organization, separate from Deep Cut.
 - Hosting on Cloudflare Pages.
 - Look: see below.
+- Real accounts, so that strangers who find the game could play it too. No email validation.
+- Mixed deck: half Standard, half Combat. Topics shared by both decks appear once.
+
+## Before going live
+
+- Passkeys are tied to the site's address (`rp_id` in `supabase/config.toml`). Set the final address
+  first; changing it later breaks every passkey.
+- "Forgot password" needs an email sender. Supabase's built-in one only reaches project members.
 
 ## Look and feel
 

@@ -1,0 +1,34 @@
+# Only what differs from Supabase's defaults. `supabase config push` leaves
+# anything not listed here unchanged on the live project.
+project_id = "totk-bingo"
+
+# Local copy only. Not the default ports, so it can run beside other projects.
+[api]
+port = 56321
+
+[db]
+port = 56322
+shadow_port = 56320
+
+[analytics]
+enabled = false
+
+[auth]
+site_url = "http://localhost:5180"
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enabled = true
+# No email validation: accounts work straight away.
+enable_confirmations = false
+
+[auth.passkey]
+enabled = true
+
+# Passkeys are tied to rp_id for good. Set it to the site's final address before
+# anyone registers one there.
+[auth.webauthn]
+rp_display_name = "TotK Bingo"
+rp_id = "localhost"
+rp_origins = ["http://localhost:5180", "http://localhost:5181"]
