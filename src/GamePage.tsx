@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Loading, Mark, MARKS, Ring } from './art'
+import { Board } from './Board'
 import {
-  call, DECK_NAMES, fetchGame, fetchTiles, MAX_PLAYERS, MODES, useAction, useLive,
-  type Game, type Player, type Tile,
+  call, DECK_NAMES, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
 } from './games'
 
 export function GamePage({ code, player }: { code: string; player: Player }) {
@@ -29,7 +29,7 @@ export function GamePage({ code, player }: { code: string; player: Player }) {
   if (!game.game_players.some((p) => p.player_id === player.id)) {
     return <Notice title="Already started" text="New players can't join once a game is under way." />
   }
-  return <Board game={game} />
+  return <Board game={game} player={player} reload={reload} />
 }
 
 function Notice({ title, text }: { title: string; text: string }) {
@@ -162,27 +162,6 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
         )}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-    </main>
-  )
-}
-
-/** Read-only for now: marking, the clock and winning come in the next build step. */
-function Board({ game }: { game: Game }) {
-  const [tiles, setTiles] = useState<Tile[]>()
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    fetchTiles(game.id).then(setTiles, () => setFailed(true))
-  }, [game.id])
-
-  if (failed) return <main><p className="error" role="alert">Could not load the board. Refresh to try again.</p></main>
-  if (!tiles) return <main><Loading /></main>
-  return (
-    <main className="play">
-      <p className="muted">{MODES[game.mode].goal}</p>
-      <ol className="board">
-        {tiles.map((t) => <li key={t.position}>{t.text ?? 'Free'}</li>)}
-      </ol>
-      <p className="muted small">Marking squares is coming next. This board is saved.</p>
     </main>
   )
 }

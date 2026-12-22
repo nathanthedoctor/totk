@@ -1,6 +1,6 @@
 # TotK Bingo: plan
 
-Status, 2026-12-22: steps 1 and 2 of the build order are done. Next is step 3.
+Status, 2026-12-22: steps 1 to 4 of the build order are done. Next is step 5.
 
 ## The game in one paragraph
 
@@ -75,7 +75,8 @@ The add-challenge form asks for text, deck, and optionally a variation group.
 
 One shared clock counts up. Any player can pause or resume, for everyone. While paused, squares
 cannot be marked. Elapsed time is saved on the server, so closing the browser loses nothing.
-If everyone closes the app without pausing, the game pauses itself after a few minutes.
+If nobody opens the board for 2 hours, the game pauses itself as of when it was last open. It is
+long on purpose: phones and laptops sleep while people are holding a controller.
 
 ## Showing progress on the board (decided)
 
@@ -115,8 +116,8 @@ frontend code or in this repo, because the repo is public.
 
 1. DONE: Database, challenge list, and the Challenges page with its password
 2. DONE: Sign in, lobby, new game, waiting room, rules page
-3. Board, marking, win detection (playable solo)
-4. Live multiplayer, pause and resume
+3. DONE: Board, marking, win detection (playable solo)
+4. DONE: Live multiplayer, pause and resume
 5. Win animation, visual polish, phone layout
 6. Deploy, then a real test game with two players
 

@@ -19,6 +19,14 @@ export type Game = {
 
 export type Tile = { position: number; text: string | null }
 
+export type GameDetail = Omit<Game, 'game_players'> & {
+  elapsed_ms: number
+  running_since: string | null
+  winner_id: string | null
+  game_players: (Game['game_players'][number] & { marks: { position: number }[] })[]
+  game_tiles: Tile[]
+}
+
 export const DECK_NAMES: Record<Deck, string> = { standard: 'Standard', combat: 'Combat' }
 
 export const MODES: Record<Mode, { name: string; goal: string }> = {
@@ -32,7 +40,7 @@ export const MAX_PLAYERS = 6
 const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, status, created_at,
   game_players (player_id, mark, joined_at, players (username))`
 
-const byJoinTime = (g: Game): Game => ({
+const byJoinTime = <T extends Game>(g: T): T => ({
   ...g,
   game_players: [...g.game_players].sort((a, b) => a.joined_at.localeCompare(b.joined_at)),
 })
@@ -49,24 +57,18 @@ export async function fetchGames(): Promise<Game[]> {
   return data.map(byJoinTime)
 }
 
-export async function fetchGame(code: string): Promise<Game | null> {
+export async function fetchGame(code: string): Promise<GameDetail | null> {
   const { data, error } = await supabase
     .from('games')
-    .select(GAME_FIELDS)
+    .select(
+      `id, code, host_id, deck, mode, free_centre, status, created_at,
+      elapsed_ms, running_since, winner_id, game_tiles (position, text),
+      game_players (player_id, mark, joined_at, players (username), marks (position))`,
+    )
     .eq('code', code)
-    .returns<Game[]>()
+    .returns<GameDetail[]>()
   if (error) throw new Error(error.message)
   return data[0] ? byJoinTime(data[0]) : null
-}
-
-export async function fetchTiles(gameId: string): Promise<Tile[]> {
-  const { data, error } = await supabase
-    .from('game_tiles')
-    .select('position, text')
-    .eq('game_id', gameId)
-    .order('position')
-  if (error) throw new Error(error.message)
-  return data
 }
 
 /** Calls a game function. Throws an Error whose message is fit to show the player. */
@@ -78,6 +80,12 @@ export async function call<T = void>(fn: string, args: Record<string, unknown>):
   return data as T
 }
 
+/** For functions that return their error message instead of raising it. */
+export async function play(fn: string, args: Record<string, unknown>) {
+  const problem = await call<string | null>(fn, args)
+  if (problem) throw new Error(problem)
+}
+
 let channelCount = 0
 
 /** Loads data and reloads it whenever any game or its players change. */
@@ -85,17 +93,23 @@ export function useLive<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T>()
   const [failed, setFailed] = useState(false)
   const latest = useRef(0)
+  const newest = useRef<Promise<void>>(Promise.resolve())
 
-  const reload = useCallback(async () => {
+  // Resolves once the newest data is in, even if a later reload overtakes this one.
+  const reload = useCallback((): Promise<void> => {
     const mine = ++latest.current
-    try {
-      const next = await load()
-      if (mine !== latest.current) return
-      setData(next)
-      setFailed(false)
-    } catch {
-      if (mine === latest.current) setFailed(true)
+    const run = async () => {
+      try {
+        const next = await load()
+        if (mine !== latest.current) return newest.current
+        setData(next)
+        setFailed(false)
+      } catch {
+        if (mine === latest.current) setFailed(true)
+        else return newest.current
+      }
     }
+    return (newest.current = run())
   }, [load])
 
   useEffect(() => {
@@ -109,6 +123,7 @@ export function useLive<T>(load: () => Promise<T>) {
       .channel(`live-${++channelCount}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_players' }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'marks' }, soon)
       // Also catches up on anything missed before connecting or while disconnected.
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') soon()

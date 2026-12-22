@@ -21,6 +21,7 @@ export function Rules() {
         <li>Marking is on your honour. If you mark a square by mistake, unmark it.</li>
         <li>Finishing a challenge doesn't block it. Your opponents can still complete it too.</li>
         <li>Everyone shares one clock. Anyone can pause it, and the game picks up where you left off.</li>
+        <li>If nobody opens the game for 2 hours, it pauses itself and takes that time off the clock.</li>
         <li>With a free centre, the middle square counts for everyone from the start.</li>
       </ul>
     </main>
