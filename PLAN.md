@@ -1,0 +1,147 @@
+# TotK Bingo: plan
+
+Status, 2026-12-22: step 1 of the build order is done. Next is step 2.
+
+## The game in one paragraph
+
+Pick a username and land in the lobby. Start a new game or join an open one. The host picks the
+rules, everyone gathers in the game's waiting room, and the host starts it. A 5x5 board of random
+challenges appears and the clock runs. Mark challenges as you complete them and watch opponents'
+progress live. Games are saved, so you can stop and resume another day. Meet the win condition,
+press Confirm, and the board celebrates.
+
+## Stack
+
+| Part | Choice | Why |
+|---|---|---|
+| Frontend | React + TypeScript + Vite | Full control of layout and animation, which Streamlit lacks |
+| Hosting | Cloudflare Pages (free) | Static files, so there is no server to fall asleep |
+| Data | Supabase Postgres (free) | Games, marks and challenges persist |
+| Live updates | Supabase Realtime | Opponents' marks appear without a refresh |
+| Game rules | Postgres functions | The server decides who won and checks the admin password |
+
+**Why not Render?** It would work, but a free Render web service sleeps after 15 idle minutes and
+takes about a minute to wake. This app needs no server of its own, so we can skip that entirely.
+
+**Supabase free-tier catches**
+- A project pauses after about a week of low activity. The data is kept. A small scheduled job
+  that queries the database every few days should prevent it; otherwise unpause in the dashboard.
+- Two active free projects maximum. Nate's account has one (Deep Cut), so this takes the second.
+
+## Screens
+
+1. **Sign in**: username only. Typing an existing name signs you in as that player, so there is no
+   protection against impersonation. Fine among friends.
+2. **Lobby**: New game, Your games (resume), Open games (join), Rules, Challenges.
+3. **New game**: deck (Standard or Combat), win mode, free centre square on/off.
+4. **Waiting room**: rules for this game, who has joined, each player's colour and symbol, a link to
+   share, and Start (host only).
+5. **Board**: the game itself.
+6. **Rules**: how to play and what each mode means.
+7. **Challenges**: anyone can browse. Adding, editing or retiring one needs the admin password.
+
+## Win modes
+
+- **One line**: 5 in a row (row, column or diagonal)
+- **Three lines**: any 3 different lines; lines may share squares
+- **Full board**: all 25 squares
+
+## Decks and board generation
+
+Source: the old app in `~/Downloads/totk-main` (`challenges.json`, `combat_challenges.json`).
+
+| Deck | Standalone | In variation groups | Total | Groups |
+|---|---|---|---|---|
+| Standard | 41 | 24 | 65 | 12 |
+| Combat | 41 | 26 | 67 | 11 |
+
+A variation group holds versions of one task (4, 8 or 12 shrines), so a board never gets two.
+
+**Board generation (decided).** The old app puts one challenge from EVERY group on every board, so 12 of 25
+Standard squares always cover the same topics (11 of 25 in Combat). Instead, treat each group as
+one candidate alongside the standalone challenges and draw 25 at random. Still never two from the
+same group, but boards vary much more.
+
+**Clean up on import**
+- "Catch 10 different fres" is cut off: "Catch 10 different fresh fish"
+- Fix "lighning" and make "no re-trys / no-retrys / no retrys" consistent
+- Standard has both "Clear monster camp naked" and "Clear an enemy camp naked": keep one
+- Combat's "Defeat the hands", "Flurry rush the hands" and the skull knight group can all land on
+  one board: group them, or leave as is?
+
+The add-challenge form asks for text, deck, and optionally a variation group.
+
+## Clock
+
+One shared clock counts up. Any player can pause or resume, for everyone. While paused, squares
+cannot be marked. Elapsed time is saved on the server, so closing the browser loses nothing.
+If everyone closes the app without pausing, the game pauses itself after a few minutes.
+
+## Showing progress on the board (decided)
+
+Avoid a big red X: an X reads as "failed", and it hides the challenge text.
+
+- **Your squares**: the whole tile fills with your colour and gets a large translucent stamp of
+  your symbol. The text stays readable on top.
+- **Opponents, same tile**: a small badge in the corner with their colour and symbol.
+- **Opponents, overall**: a mini 5x5 board per opponent at the side (below the board on phones),
+  with a status such as "1 square from a line".
+- Every player has a colour AND a symbol, so it never depends on colour alone.
+- Everyone sees themselves as the prominent one, on their own screen.
+
+## Winning
+
+1. Marking a square is on the honour system. Click again to undo.
+2. When your marks meet the win condition, the Confirm button lights up.
+3. Confirm asks the server to check the marks. The first valid confirm wins.
+4. On every screen: the winning line lights up square by square, the board flips to the winner's
+   colour, then a results card shows the time and everyone's final board.
+
+## Data
+
+- `players`: username
+- `challenges`: text, deck, variation group (optional), active or retired, who added it
+- `games`: host, deck, win mode, elapsed time, running since, status (waiting / playing / paused / finished), winner
+- `game_players`: colour, symbol
+- `game_tiles`: position and a copy of the challenge text, so later edits never alter a live board
+- `marks`: player, tile, time
+
+The browser can read tables but writes only through Postgres functions.
+
+**Admin password**: stored hashed in the database and checked there. It must never appear in the
+frontend code or in this repo, because the repo is public.
+
+## Build order
+
+1. DONE: Database, challenge list, and the Challenges page with its password
+2. Sign in, lobby, new game, waiting room
+3. Board, marking, win detection (playable solo)
+4. Live multiplayer, pause and resume
+5. Win animation, visual polish, phone layout
+6. Deploy, then a real test game with two players
+
+## Assumptions (change any of these)
+
+- Two players can both complete the same challenge; claiming it does not lock it.
+- 2 to 6 players per game. Nobody new joins after the start.
+- The game ends at the first confirmed win.
+- Open games are visible to anyone with the site; no private games at first.
+
+## Decided (2026-12-22)
+
+- Everyone in a game gets the same 25 challenges.
+- One shared, pausable clock.
+- Colour fill and stamp for you; corner badges plus mini boards for opponents.
+- Boards draw 25 at random, never two from the same variation group.
+- Supabase project "TotK Bingo" sits in its own free organization, separate from Deep Cut.
+- Hosting on Cloudflare Pages.
+- Look: see below.
+
+## Look and feel
+
+Tears of the Kingdom mood with original artwork, minimal overall.
+
+- **Lobby, waiting room, loading, win screen**: room for style (dark stone, green glow, glyphs).
+- **Board during play**: quiet. Flat dark background, readable text, no decoration or idle motion.
+  The only strong colours are the players' marks. Motion only when a square is marked or
+  Confirm becomes available.
