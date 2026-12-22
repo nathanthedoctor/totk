@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { supabase, type Deck } from './db'
+
+export type Player = { id: string; username: string }
+export type Mode = 'line' | 'three_lines' | 'full'
+export type Status = 'waiting' | 'playing' | 'paused' | 'finished'
+
+export type Game = {
+  id: string
+  code: string
+  host_id: string
+  deck: Deck
+  mode: Mode
+  free_centre: boolean
+  status: Status
+  created_at: string
+  game_players: { player_id: string; mark: number; joined_at: string; players: { username: string } }[]
+}
+
+export type Tile = { position: number; text: string | null }
+
+export const DECK_NAMES: Record<Deck, string> = { standard: 'Standard', combat: 'Combat' }
+
+export const MODES: Record<Mode, { name: string; goal: string }> = {
+  line: { name: 'One line', goal: 'Complete 5 in a row: across, down or diagonal.' },
+  three_lines: { name: 'Three lines', goal: 'Complete 3 different lines. Lines can share squares.' },
+  full: { name: 'Full board', goal: 'Complete every square on the board.' },
+}
+
+export const MAX_PLAYERS = 6
+
+const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, status, created_at,
+  game_players (player_id, mark, joined_at, players (username))`
+
+const byJoinTime = (g: Game): Game => ({
+  ...g,
+  game_players: [...g.game_players].sort((a, b) => a.joined_at.localeCompare(b.joined_at)),
+})
+
+export async function fetchGames(): Promise<Game[]> {
+  const { data, error } = await supabase
+    .from('games')
+    .select(GAME_FIELDS)
+    .neq('status', 'finished')
+    .order('created_at', { ascending: false })
+    .limit(200)
+    .returns<Game[]>()
+  if (error) throw new Error(error.message)
+  return data.map(byJoinTime)
+}
+
+export async function fetchGame(code: string): Promise<Game | null> {
+  const { data, error } = await supabase
+    .from('games')
+    .select(GAME_FIELDS)
+    .eq('code', code)
+    .returns<Game[]>()
+  if (error) throw new Error(error.message)
+  return data[0] ? byJoinTime(data[0]) : null
+}
+
+export async function fetchTiles(gameId: string): Promise<Tile[]> {
+  const { data, error } = await supabase
+    .from('game_tiles')
+    .select('position, text')
+    .eq('game_id', gameId)
+    .order('position')
+  if (error) throw new Error(error.message)
+  return data
+}
+
+/** Calls a game function. Throws an Error whose message is fit to show the player. */
+export async function call<T = void>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) {
+    throw new Error(error.code === 'P0001' ? error.message : 'Something went wrong. Try again.')
+  }
+  return data as T
+}
+
+let channelCount = 0
+
+/** Loads data and reloads it whenever any game or its players change. */
+export function useLive<T>(load: () => Promise<T>) {
+  const [data, setData] = useState<T>()
+  const [failed, setFailed] = useState(false)
+  const latest = useRef(0)
+
+  const reload = useCallback(async () => {
+    const mine = ++latest.current
+    try {
+      const next = await load()
+      if (mine !== latest.current) return
+      setData(next)
+      setFailed(false)
+    } catch {
+      if (mine === latest.current) setFailed(true)
+    }
+  }, [load])
+
+  useEffect(() => {
+    void reload()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const soon = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => void reload(), 80)
+    }
+    const channel = supabase
+      .channel(`live-${++channelCount}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_players' }, soon)
+      // Also catches up on anything missed before connecting or while disconnected.
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') soon()
+      })
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') soon()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      latest.current++
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      void supabase.removeChannel(channel)
+    }
+  }, [reload])
+
+  return { data, failed, reload }
+}
+
+/** Runs one action at a time and keeps its error message. */
+export function useAction() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, error, run }
+}

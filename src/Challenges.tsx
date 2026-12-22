@@ -75,10 +75,7 @@ export function Challenges() {
 
   return (
     <main>
-      <header>
-        <p className="brand">TotK Bingo</p>
-        <h1>Challenges</h1>
-      </header>
+      <h1>Challenges</h1>
 
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="Deck">

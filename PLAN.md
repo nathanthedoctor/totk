@@ -1,6 +1,6 @@
 # TotK Bingo: plan
 
-Status, 2026-12-22: step 1 of the build order is done. Next is step 2.
+Status, 2026-12-22: steps 1 and 2 of the build order are done. Next is step 3.
 
 ## The game in one paragraph
 
@@ -114,7 +114,7 @@ frontend code or in this repo, because the repo is public.
 ## Build order
 
 1. DONE: Database, challenge list, and the Challenges page with its password
-2. Sign in, lobby, new game, waiting room
+2. DONE: Sign in, lobby, new game, waiting room, rules page
 3. Board, marking, win detection (playable solo)
 4. Live multiplayer, pause and resume
 5. Win animation, visual polish, phone layout

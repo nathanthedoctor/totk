@@ -58,3 +58,90 @@ button:disabled { opacity: 0.5; cursor: default; }
 .retired { color: var(--muted); }
 main > .list, .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); column-gap: 40px; }
 .groups { row-gap: 28px; margin-top: 16px; align-items: start; }
+
+/* Shared pieces */
+a { color: inherit; }
+.small { font-size: 0.875rem; }
+.grow { flex: 1; min-width: 0; }
+.narrow { max-width: 640px; }
+.button {
+  display: inline-block; padding: 8px 16px; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none;
+}
+.button:hover { border-color: var(--muted); }
+.danger { border-color: var(--error); color: var(--error); }
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px;
+  max-width: 960px; margin: 0 auto; padding: 12px 20px;
+}
+.topbar a { text-decoration: none; color: var(--muted); padding: 6px 0; }
+.topbar a:hover, .topbar a[aria-current] { color: var(--text); }
+.topbar a.brand { color: var(--glow); }
+.who { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Entry, lobby and waiting room */
+.ring { color: var(--glow); flex: none; }
+.turn { transform-origin: 100px 100px; animation: turn 90s linear infinite; }
+.turn.back { animation-direction: reverse; animation-duration: 60s; }
+.loading .turn { animation-duration: 8s; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
+.loading { display: grid; justify-items: center; gap: 12px; padding: 64px 0; color: var(--muted); }
+.entry { display: grid; justify-items: center; text-align: center; padding-top: 24px; }
+.entry h1 { font-size: 2.75rem; margin-top: 24px; }
+.entry form { width: min(100%, 360px); margin-top: 28px; text-align: left; }
+.entry .row { margin: 4px 0 8px; flex-wrap: nowrap; }
+.entry .row input { flex: 1; }
+.hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.hero .button { margin-top: 20px; }
+.games { list-style: none; margin: 12px 0 0; padding: 0; }
+.games li { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.games strong { display: block; overflow-wrap: anywhere; }
+.marks { display: flex; gap: 4px; }
+.person { display: flex; align-items: center; gap: 10px; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 48px; }
+.columns section { margin-top: 28px; }
+.columns .row { flex-wrap: nowrap; margin-top: 4px; }
+.columns .row input { flex: 1; }
+.pick-title { margin-top: 24px; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pick button { padding: 8px; line-height: 0; }
+.pick button:disabled { opacity: 0.25; }
+.pick [aria-pressed='true'] { border-color: var(--text); background: var(--surface); }
+.bottom { margin-top: 36px; }
+dl { margin: 12px 0 24px; }
+dt { color: var(--muted); font-size: 0.875rem; }
+dd { margin: 0 0 12px; }
+fieldset { border: 0; margin: 28px 0 0; padding: 0; }
+legend { padding: 0; font-weight: 600; font-size: 1.125rem; }
+.option { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.option input { width: 18px; height: 18px; margin: 3px 0 0; flex: none; accent-color: var(--glow); }
+.option span span { display: block; }
+form > .row { margin-top: 28px; }
+.panel .row, .panel > .row { margin-top: 12px; }
+.prose h2 { margin-top: 32px; }
+.prose p, .prose ul { margin: 8px 0 0; }
+.prose ul { padding-left: 20px; }
+.prose li { margin-bottom: 6px; }
+.prose dt { color: var(--text); font-weight: 600; font-size: 1rem; }
+
+/* Board: deliberately plain */
+.board {
+  list-style: none; margin: 12px 0; padding: 0;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
+}
+.board li {
+  background: var(--surface); border-radius: 6px; padding: 8px; aspect-ratio: 1;
+  display: grid; place-items: center; text-align: center; line-height: 1.25; overflow-wrap: anywhere;
+}
+@media (min-width: 641px) {
+  /* Keep all 25 squares on screen at once. */
+  .board { max-width: max(560px, calc(100dvh - 200px)); }
+}
+@media (max-width: 640px) {
+  .hero .ring { width: 88px; height: 88px; }
+  .play { padding-inline: 8px; }
+  .board { gap: 3px; }
+  .board li { font-size: 0.6875rem; padding: 3px; aspect-ratio: auto; min-height: 84px; overflow-wrap: break-word; hyphens: auto; }
+}
