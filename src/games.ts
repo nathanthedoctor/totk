@@ -59,7 +59,7 @@ export const MODES: Record<Mode, { name: string; goal: string }> = {
 export const EXTRA_MODES = {
   lockout: {
     name: 'Lockout',
-    about: 'Once someone does a challenge, it is blocked for everyone else. If nobody can reach the goal any more, the most squares wins.',
+    about: 'Once someone does a challenge, it is blocked for everyone else. If nobody can complete bingo rows to win, most squares wins.',
   },
   mirror: { name: 'Mirror', about: 'Everyone gets the same board. Otherwise each player gets a different one.' },
   penalties: {

@@ -148,7 +148,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         <p className="muted small goal">
           {game.status === 'paused'
             ? 'Paused for everyone. Resume to mark squares.'
-            : mostWins ? 'Nobody can reach the goal any more, so the most squares wins.' : MODES[game.mode].goal}
+            : mostWins ? 'Nobody can complete bingo rows to win, so most squares wins.' : MODES[game.mode].goal}
         </p>
         {!own && (
           <div className="viewing">
