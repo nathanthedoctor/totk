@@ -17,6 +17,8 @@ export type Game = {
   lockout: boolean
   /** Everyone has the same board. */
   mirror: boolean
+  /** One extra challenge gives an opponent a real-world penalty. */
+  penalties: boolean
   status: Status
   created_at: string
   game_players: { player_id: string; mark: number; joined_at: string; players: { username: string } }[]
@@ -29,6 +31,12 @@ export type GameDetail = Omit<Game, 'game_players'> & {
   running_since: string | null
   winner_id: string | null
   finished_at: string | null
+  penalty_challenge: string | null
+  /** Null until someone does the penalty challenge. */
+  penalty: string | null
+  penalty_by: string | null
+  penalty_to: string | null
+  penalty_at_ms: number | null
   game_players: (Game['game_players'][number] & { marks: { position: number; created_at: string }[] })[]
   game_tiles: Tile[]
 }
@@ -51,17 +59,21 @@ export const EXTRA_MODES = {
     about: 'Once someone does a challenge, it is blocked for everyone else. If nobody can reach the goal any more, the most squares wins.',
   },
   mirror: { name: 'Mirror', about: 'Everyone gets the same board. Otherwise each player gets a different one.' },
+  penalties: {
+    name: 'Penalties',
+    about: 'One extra challenge fills no square, but the first to do it gives an opponent a random real-world penalty. Needs 2 or more players.',
+  },
   free_centre: { name: 'Free centre square', about: 'The middle square counts for everyone.' },
 }
 export type ExtraMode = keyof typeof EXTRA_MODES
 
 /** The game's settings in one line, such as "Mixed, one line, lockout". */
 export const describeGame = (g: Game) =>
-  [DECKS[g.deck].name, MODES[g.mode].name.toLowerCase(), g.lockout && 'lockout', g.mirror && 'mirror'].filter(Boolean).join(', ')
+  [DECKS[g.deck].name, MODES[g.mode].name.toLowerCase(), g.lockout && 'lockout', g.mirror && 'mirror', g.penalties && 'penalties'].filter(Boolean).join(', ')
 
 export const MAX_PLAYERS = 6
 
-const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, lockout, mirror, status, created_at,
+const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
   game_players (player_id, mark, joined_at, players (username))`
 
 const byJoinTime = <T extends Game>(g: T): T => ({
@@ -100,14 +112,21 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
   const { data, error } = await supabase
     .from('games')
     .select(
-      `id, code, host_id, deck, mode, free_centre, lockout, mirror, status, created_at,
-      elapsed_ms, running_since, winner_id, finished_at, game_tiles (board, position, text),
+      `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
+      elapsed_ms, running_since, winner_id, finished_at,
+      penalty_challenge, penalty, penalty_by, penalty_to, penalty_at_ms, game_tiles (board, position, text),
       game_players (player_id, mark, joined_at, players (username), marks (position, created_at))`,
     )
     .eq('code', code)
     .returns<GameDetail[]>()
   if (error) throw new Error(error.message)
   return data[0] ? byJoinTime(data[0]) : null
+}
+
+export async function fetchPenalties(): Promise<string[]> {
+  const { data, error } = await supabase.from('penalties').select('text').eq('active', true).order('id')
+  if (error) throw new Error(error.message)
+  return data.map((p) => p.text as string)
 }
 
 /** Calls a game function. Throws an Error whose message is fit to show the player. */

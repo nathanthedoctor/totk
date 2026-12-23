@@ -1,6 +1,11 @@
-import { EXTRA_MODES, MAX_PLAYERS, MODES } from './games'
+import { useEffect, useState } from 'react'
+import { EXTRA_MODES, fetchPenalties, MAX_PLAYERS, MODES } from './games'
 
 export function Rules() {
+  const [penalties, setPenalties] = useState<string[]>([])
+  useEffect(() => {
+    fetchPenalties().then(setPenalties, () => {})
+  }, [])
   return (
     <main className="narrow prose">
       <h1>Rules</h1>
@@ -31,6 +36,16 @@ export function Rules() {
         <li>If nobody opens the game for 2 hours, it pauses itself and takes that time off the clock.</li>
         <li>In Lockout, a challenge is blocked wherever it sits on the other boards. Unmarking it frees it again. If the most squares decides the game and it's a tie, whoever got there first wins.</li>
       </ul>
+      {penalties.length > 0 && (
+        <>
+          <h2>Penalties</h2>
+          <p>
+            In Penalties mode, you find out which one it is when someone earns it. The clock keeps running
+            while you do it. If you can't or don't want to do yours, do 20 pushups instead.
+          </p>
+          <ul>{penalties.map((p) => <li key={p}>{p}</li>)}</ul>
+        </>
+      )}
     </main>
   )
 }

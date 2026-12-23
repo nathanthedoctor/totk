@@ -143,6 +143,9 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
             <dt>To win</dt><dd>{MODES[game.mode].goal}</dd>
             <dt>Boards</dt><dd>{game.mirror ? 'Everyone has the same board' : 'Everyone gets a different board'}</dd>
             {game.lockout && <><dt>Lockout</dt><dd>{EXTRA_MODES.lockout.about}</dd></>}
+            {game.penalties && (
+              <><dt>Penalties</dt><dd>{EXTRA_MODES.penalties.about} <a href="#/rules">See them all</a></dd></>
+            )}
             <dt>Centre square</dt><dd>{game.free_centre ? 'Free for everyone' : 'A normal challenge'}</dd>
           </dl>
           <h3>Invite link</h3>

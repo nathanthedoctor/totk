@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
+import { PenaltyCard, PenaltyReveal } from './Penalty'
 import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
@@ -133,6 +134,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   return (
     <main className="play">
       {show.showing && winner && <WinShow game={game} player={player} onClose={show.close} />}
+      <PenaltyReveal game={game} player={player} />
       <div className="top">
         <Clock game={game} offset={offset} />
         {winner ? (
@@ -220,6 +222,8 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           </div>
         )}
         {(markError || error) && <p className="error" role="alert">{markError || error}</p>}
+
+        <PenaltyCard game={game} player={player} busy={busy} onGive={(to) => void act('give_penalty', { p_to: to })} />
 
         {others.length > 0 && (
           <div className="minis">

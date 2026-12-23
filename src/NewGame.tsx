@@ -4,7 +4,7 @@ import { call, DECKS, EXTRA_MODES, MODES, useAction, type ExtraMode, type GameDe
 export function NewGame() {
   const [deck, setDeck] = useState<GameDeck>('standard')
   const [mode, setMode] = useState<Mode>('line')
-  const [on, setOn] = useState<Record<ExtraMode, boolean>>({ lockout: false, mirror: false, free_centre: false })
+  const [on, setOn] = useState<Record<ExtraMode, boolean>>({ lockout: false, mirror: false, penalties: false, free_centre: false })
   const { busy, error, run } = useAction()
 
   return (
@@ -20,6 +20,7 @@ export function NewGame() {
               p_free_centre: on.free_centre,
               p_lockout: on.lockout,
               p_mirror: on.mirror,
+              p_penalties: on.penalties,
             })
             location.replace(`#/game/${code}`)
           })

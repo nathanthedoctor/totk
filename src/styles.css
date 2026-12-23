@@ -295,3 +295,18 @@ button.mini[aria-pressed='true'] { border-color: var(--glow); }
     width: auto; min-height: 52px; margin: 0; font-size: 1.125rem; box-shadow: 0 6px 24px #000c;
   }
 }
+
+/* Penalties */
+.penalty { margin: 24px 0 0; }
+.penalty h2 { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.penalty p { margin: 6px 0 0; }
+.penalty > button { margin-top: 12px; }
+.penalty.mine { outline: 2px solid var(--error); }
+.penalty-reveal { max-width: 560px; text-align: center; }
+.penalty-reveal svg { width: clamp(64px, 16vw, 110px); fill: var(--mine); filter: drop-shadow(0 0 24px var(--mine)); }
+.penalty-reveal h1 { margin: 12px 0 0; }
+.penalty-reveal .what { margin: 20px 0; font-size: clamp(1.25rem, 5vw, 1.75rem); line-height: 1.3; }
+@media (prefers-reduced-motion: no-preference) {
+  .penalty-reveal { animation: penalty-in 0.45s cubic-bezier(0.2, 1.3, 0.4, 1); }
+  @keyframes penalty-in { from { opacity: 0; transform: scale(1.3); } }
+}
