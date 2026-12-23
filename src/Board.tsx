@@ -3,7 +3,7 @@ import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
 import { PenaltyCard, PenaltyReveal } from './Penalty'
-import { boardOf, formatTime, sameAs, standings } from './progress'
+import { boardOf, forfeiter, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
 const HEARTBEAT_MS = 60_000
@@ -93,13 +93,14 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const standing = (p: GameDetail['game_players'][number]) => byPlayer.get(p.player_id)!
   const my = standing(me)
   const playing = game.status === 'playing'
+  const canMark = playing && forfeiter(game) !== me.player_id
   // With different boards, a finished game shows the winner's first.
   const shown = (!game.mirror && (game.game_players.find((p) => p.player_id === viewing) ?? winner)) || me
   const own = shown === me
   const winning = new Set(winner && (game.mirror || shown === winner) ? matchStory(game).squares : [])
 
   async function toggle(position: number) {
-    if (!playing || !own) return
+    if (!canMark || !own) return
     const done = !(wanted.current.get(position) ?? mine.has(position))
     const saving = wanted.current.has(position)
     wanted.current.set(position, done)
@@ -159,7 +160,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
 
       <ol
         aria-label={own ? 'Your board' : `${shown.players.username}'s board`}
-        className={`board ${playing && own ? '' : `locked ${game.status}`}`}
+        className={`board ${canMark && own ? '' : `locked ${game.status}`}`}
         style={{
           '--mine': MARKS[shown.mark].colour,
           '--winner': winner && MARKS[winner.mark].colour,
@@ -182,7 +183,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
               <button
                 className={`tile ${done ? 'done' : ''} ${blocked ? 'blocked' : ''}`}
                 aria-pressed={done}
-                aria-disabled={!playing || !own || blocked}
+                aria-disabled={!canMark || !own || blocked}
                 aria-label={
                   text + (blocked ? '. Blocked' : '') + (winning.has(t.position) ? '. Winning square' : '') + (doneBy.length ? `. Done by ${doneBy.map((p) => p.players.username).join(', ')}` : '')
                 }
@@ -223,7 +224,13 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         )}
         {(markError || error) && <p className="error" role="alert">{markError || error}</p>}
 
-        <PenaltyCard game={game} player={player} busy={busy} onGive={(to) => void act('give_penalty', { p_to: to })} />
+        <PenaltyCard
+          game={game}
+          player={player}
+          busy={busy}
+          onGive={(to) => void act('give_penalty', { p_to: to })}
+          onSkip={(how) => void act('skip_penalty', { p_how: how })}
+        />
 
         {others.length > 0 && (
           <div className="minis">

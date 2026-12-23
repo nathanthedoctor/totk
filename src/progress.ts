@@ -28,6 +28,9 @@ const completeLines = (done: Set<number>) => LINES.filter((line) => line.every((
 export const reachesGoal = (mode: Mode, done: Set<number>) =>
   mode === 'full' ? done.size === 25 : completeLines(done) >= (mode === 'line' ? 1 : 3)
 
+/** Whoever got out of a penalty by forfeiting. */
+export const forfeiter = (game: GameDetail) => (game.penalty_out === 'forfeit' ? game.penalty_to : null)
+
 export type Standing = {
   done: Set<number>
   /** Challenges done, as sameAs gives them. */
@@ -56,12 +59,18 @@ export function standings(game: GameDetail, mine?: { id: string; done: Set<numbe
     )
     return { ...row, possible }
   })
+  const out = forfeiter(game)
+  const racing = all.filter((r) => r.id !== out)
   // Lockout can put the goal out of everyone's reach. Then the most squares wins.
-  const mostWins = game.lockout && all.length > 0 && !all.some((r) => reachesGoal(game.mode, r.possible))
+  const mostWins = game.lockout && racing.length > 0 && !racing.some((r) => reachesGoal(game.mode, r.possible))
 
   const byPlayer = new Map<string, Standing>()
   for (const r of all) {
-    const leads = mostWins && all.every((o) =>
+    if (r.id === out) {
+      byPlayer.set(r.id, { done: r.done, texts: r.texts, met: false, text: 'Forfeited' })
+      continue
+    }
+    const leads = mostWins && racing.every((o) =>
       o === r || (o.possible.size <= r.done.size &&
         (o.done.size < r.done.size || o.last > r.last || (o.last === r.last && o.id > r.id))))
     const met = reachesGoal(game.mode, r.done) || leads

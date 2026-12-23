@@ -15,26 +15,33 @@ export const supabase = createClient(
 
 export type Deck = 'standard' | 'combat'
 
+/** What the Challenges page lists: both decks, and the penalties. */
+export type ListName = Deck | 'penalties'
+
 export type Challenge = {
   id: number
-  deck: Deck
+  deck: ListName
   text: string
   variation_group: string | null
   active: boolean
 }
 
 export async function fetchChallenges(): Promise<Challenge[]> {
-  const { data, error } = await supabase
-    .from('challenges')
-    .select('id, deck, text, variation_group, active')
-    .order('text')
+  const [challenges, penalties] = await Promise.all([
+    supabase.from('challenges').select('id, deck, text, variation_group, active').order('text'),
+    supabase.from('penalties').select('id, text, active').order('text'),
+  ])
+  const error = challenges.error ?? penalties.error
   if (error) throw new Error(error.message)
-  return data
+  return [
+    ...challenges.data!,
+    ...penalties.data!.map((p) => ({ ...p, deck: 'penalties' as const, variation_group: null })),
+  ]
 }
 
 /** Calls a password-checked function. Resolves to an error message, or null on success. */
 export async function admin(
-  fn: 'admin_check' | 'admin_save_challenge' | 'admin_set_active',
+  fn: 'admin_check' | 'admin_save_challenge' | 'admin_set_active' | 'admin_save_penalty' | 'admin_set_penalty_active',
   args: Record<string, unknown>,
 ): Promise<string | null> {
   const { data, error } = await supabase.rpc(fn, args)

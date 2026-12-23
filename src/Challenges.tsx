@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { admin, fetchChallenges, type Challenge, type Deck } from './db'
+import { admin, fetchChallenges, type Challenge, type ListName } from './db'
 
-const DECKS: { id: Deck; name: string }[] = [
+const DECKS: { id: ListName; name: string }[] = [
   { id: 'standard', name: 'Standard' },
   { id: 'combat', name: 'Combat' },
+  { id: 'penalties', name: 'Penalties' },
 ]
 
 export function Challenges() {
   const [all, setAll] = useState<Challenge[] | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [deck, setDeck] = useState<Deck>('standard')
+  const [deck, setDeck] = useState<ListName>('standard')
   const [search, setSearch] = useState('')
   // Kept in memory only, so a refresh locks editing again.
   const [password, setPassword] = useState<string | null>(null)
@@ -29,6 +30,7 @@ export function Challenges() {
     void reload()
   }, [reload])
 
+  const noun = deck === 'penalties' ? 'penalties' : 'challenges'
   const inDeck = (all ?? []).filter((c) => c.deck === deck)
   const query = search.trim().toLowerCase()
   const shown = inDeck.filter(
@@ -41,7 +43,7 @@ export function Challenges() {
   const allGroups = [...new Set(inDeck.flatMap((c) => c.variation_group ?? []))].sort()
 
   async function setActive(c: Challenge) {
-    const error = await admin('admin_set_active', {
+    const error = await admin(c.deck === 'penalties' ? 'admin_set_penalty_active' : 'admin_set_active', {
       p_password: password,
       p_id: c.id,
       p_active: !c.active,
@@ -78,7 +80,7 @@ export function Challenges() {
       <h1>Challenges</h1>
 
       <div className="toolbar">
-        <div className="tabs" role="group" aria-label="Deck">
+        <div className="tabs" role="group" aria-label="List">
           {DECKS.map((d) => (
             <button
               key={d.id}
@@ -95,8 +97,8 @@ export function Challenges() {
         </div>
         <input
           type="search"
-          placeholder="Search challenges"
-          aria-label="Search challenges"
+          placeholder={`Search ${noun}`}
+          aria-label={`Search ${noun}`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -120,6 +122,12 @@ export function Challenges() {
       )}
       {actionError && <p className="error" role="alert">{actionError}</p>}
 
+      {deck === 'penalties' && (
+        <p className="muted">
+          In Penalties mode, the first to do the penalty challenge gives an opponent one of these at random.
+        </p>
+      )}
+
       {loadError ? (
         <p className="error" role="alert">
           {loadError} <button className="link" onClick={() => void reload()}>Try again</button>
@@ -127,7 +135,7 @@ export function Challenges() {
       ) : all === null ? (
         <p className="muted">Loading…</p>
       ) : shown.length === 0 ? (
-        <p className="muted">No challenges match.</p>
+        <p className="muted">No {noun} match.</p>
       ) : (
         <>
           {singles.length > 0 && <ul className="list">{singles.map(row)}</ul>}
@@ -169,7 +177,7 @@ function Unlock({ onUnlock }: { onUnlock: (password: string) => void }) {
 
   return (
     <details className="panel">
-      <summary>Add or edit challenges</summary>
+      <summary>Add or edit</summary>
       <form className="row" onSubmit={submit}>
         <input
           type="password"
@@ -189,13 +197,14 @@ function Unlock({ onUnlock }: { onUnlock: (password: string) => void }) {
 
 function ChallengeForm(props: {
   password: string
-  deck: Deck
+  deck: ListName
   groups: string[]
   editing: Challenge | null
   onCancel: () => void
   onSaved: () => Promise<void>
 }) {
   const { password, deck, groups, editing, onCancel, onSaved } = props
+  const penalty = deck === 'penalties'
   const [text, setText] = useState(editing?.text ?? '')
   const [group, setGroup] = useState(editing?.variation_group ?? '')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -204,13 +213,10 @@ function ChallengeForm(props: {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const error = await admin('admin_save_challenge', {
-      p_password: password,
-      p_id: editing?.id ?? null,
-      p_deck: deck,
-      p_text: text,
-      p_group: group,
-    })
+    const args = { p_password: password, p_id: editing?.id ?? null, p_text: text }
+    const error = penalty
+      ? await admin('admin_save_penalty', args)
+      : await admin('admin_save_challenge', { ...args, p_deck: deck, p_group: group })
     setBusy(false)
     if (error) return setMessage({ ok: false, text: error })
     setMessage({ ok: true, text: `Added "${text.trim()}".` })
@@ -220,28 +226,30 @@ function ChallengeForm(props: {
 
   return (
     <form className="panel" onSubmit={submit}>
-      <h2>{editing ? 'Edit challenge' : `Add to ${deck === 'combat' ? 'Combat' : 'Standard'}`}</h2>
+      <h2>{editing ? `Edit ${penalty ? 'penalty' : 'challenge'}` : `Add to ${DECKS.find((d) => d.id === deck)!.name}`}</h2>
       <div className="row">
         <label className="grow">
-          Challenge
+          {penalty ? 'Penalty' : 'Challenge'}
           <input
             required
             autoFocus
             minLength={3}
-            maxLength={80}
+            maxLength={penalty ? 160 : 80}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
         </label>
-        <label>
-          Variation group (optional)
-          <input
-            list="groups"
-            maxLength={40}
-            value={group}
-            onChange={(e) => setGroup(e.target.value)}
-          />
-        </label>
+        {!penalty && (
+          <label>
+            Variation group (optional)
+            <input
+              list="groups"
+              maxLength={40}
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+            />
+          </label>
+        )}
         <datalist id="groups">
           {groups.map((g) => (
             <option key={g} value={g} />

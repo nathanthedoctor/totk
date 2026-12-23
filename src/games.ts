@@ -37,6 +37,8 @@ export type GameDetail = Omit<Game, 'game_players'> & {
   penalty_by: string | null
   penalty_to: string | null
   penalty_at_ms: number | null
+  /** How the punished player got out of it, if they did. */
+  penalty_out: 'paid' | 'forfeit' | null
   game_players: (Game['game_players'][number] & { marks: { position: number; created_at: string }[] })[]
   game_tiles: Tile[]
 }
@@ -114,7 +116,7 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
     .select(
       `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
       elapsed_ms, running_since, winner_id, finished_at,
-      penalty_challenge, penalty, penalty_by, penalty_to, penalty_at_ms, game_tiles (board, position, text),
+      penalty_challenge, penalty, penalty_by, penalty_to, penalty_at_ms, penalty_out, game_tiles (board, position, text),
       game_players (player_id, mark, joined_at, players (username), marks (position, created_at))`,
     )
     .eq('code', code)

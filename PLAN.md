@@ -135,6 +135,8 @@ frontend code or in this repo, because the repo is public.
 - Penalties adds one challenge that is on nobody's board. The first to do it fills no square but
   picks an opponent, who gets a random penalty from the `penalties` table. It stays secret until
   then, the clock keeps running, and it is on the honour system. One per game.
+  The list is a tab on the Challenges page, edited with the same password.
+  The only ways out are paying the giver $5 (settled outside the app) or forfeiting.
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
 - Lockout blocks a challenge, matched by its text, on every other board. When it leaves nobody able
   to reach the goal, the first player whose number of squares can't be beaten wins.

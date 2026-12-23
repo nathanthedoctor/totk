@@ -41,7 +41,9 @@ export function Rules() {
           <h2>Penalties</h2>
           <p>
             In Penalties mode, you find out which one it is when someone earns it. The clock keeps running
-            while you do it. If you can't or don't want to do yours, do 20 pushups instead.
+            while you do it. If you won't do yours, buy your way out by paying the opponent
+            who gave it to you $5, or forfeit. With 2 players a forfeit ends the game. With more, the
+            others play on.
           </p>
           <ul>{penalties.map((p) => <li key={p}>{p}</li>)}</ul>
         </>

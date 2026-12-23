@@ -12,20 +12,50 @@ export function PenaltyCard(props: {
   player: Player
   busy: boolean
   onGive: (to: string) => void
+  onSkip: (how: 'paid' | 'forfeit') => void
 }) {
-  const { game, player, busy, onGive } = props
+  const { game, player, busy, onGive, onSkip } = props
   const [choosing, setChoosing] = useState(false)
+  const [skipping, setSkipping] = useState<'paid' | 'forfeit'>()
   if (!game.penalty_challenge) return null
 
   if (game.penalty) {
     const mine = game.penalty_to === player.id
+    const giver = game.penalty_by === player.id ? 'you' : nameOf(game, game.penalty_by)
+    const victim = mine ? 'You' : nameOf(game, game.penalty_to)
+    const canSkip = mine && !game.penalty_out && game.status === 'playing'
     return (
-      <section className={`panel penalty ${mine ? 'mine' : ''}`}>
+      <section className={`panel penalty ${mine && !game.penalty_out ? 'mine' : ''}`}>
         <h2>{mine ? 'Your penalty' : `${nameOf(game, game.penalty_to)}'s penalty`}</h2>
-        <p>{game.penalty}</p>
+        <p>{game.penalty_out ? <s>{game.penalty}</s> : game.penalty}</p>
+        {game.penalty_out === 'paid' && <p><strong>{victim} bought a way out. {mine ? 'You owe' : `${victim} owes`} {giver} $5.</strong></p>}
+        {game.penalty_out === 'forfeit' && <p><strong>{victim} forfeited instead.</strong></p>}
         <p className="muted small">
-          From {game.penalty_by === player.id ? 'you' : nameOf(game, game.penalty_by)} at {formatTime(game.penalty_at_ms ?? 0)}
+          From {giver} at {formatTime(game.penalty_at_ms ?? 0)}
         </p>
+        {canSkip && !skipping && (
+          <div className="row">
+            <button onClick={() => setSkipping('paid')}>Pay $5 instead</button>
+            <button onClick={() => setSkipping('forfeit')}>Forfeit</button>
+          </div>
+        )}
+        {canSkip && skipping && (
+          <>
+            <p className="small">
+              {skipping === 'paid'
+                ? `You'll owe ${giver} $5, and you pay them yourself. This can't be undone.`
+                : game.game_players.length === 2
+                  ? `${giver} wins the game. This can't be undone.`
+                  : `You're out, and the others play on. This can't be undone.`}
+            </p>
+            <div className="row">
+              <button className={skipping === 'forfeit' ? 'danger' : 'primary'} disabled={busy} onClick={() => onSkip(skipping)}>
+                {skipping === 'paid' ? 'Yes, pay $5' : 'Yes, forfeit'}
+              </button>
+              <button className="link" onClick={() => setSkipping(undefined)}>Never mind</button>
+            </div>
+          </>
+        )}
       </section>
     )
   }
@@ -62,7 +92,7 @@ export function PenaltyCard(props: {
 export function PenaltyReveal({ game, player }: { game: GameDetail; player: Player }) {
   const [showing, setShowing] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
-  const live = game.penalty !== null && game.status !== 'finished'
+  const live = game.penalty !== null && !game.penalty_out && game.status !== 'finished'
 
   useEffect(() => {
     if (!live) return setShowing(false)
@@ -102,6 +132,7 @@ export function PenaltyReveal({ game, player }: { game: GameDetail; player: Play
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={MARKS[victim?.mark ?? 0].path} /></svg>
         <h1>{title}</h1>
         <p className="what">{game.penalty}</p>
+        {mine && <p>Not doing it? Pay $5 or forfeit from the panel by your board.</p>}
         <p className="muted">
           {game.penalty_by === player.id ? 'You' : nameOf(game, game.penalty_by)} did the penalty challenge: {game.penalty_challenge}
         </p>

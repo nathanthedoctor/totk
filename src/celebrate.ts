@@ -322,9 +322,9 @@ export function celebrate(els: Stage, story: Story, show: Show, onEnd: () => voi
   }
 
   async function recall() {
-    const n = moves.length
-    const back = Math.min(62, 1000 / n)
-    const forward = Math.min(140, 2800 / n)
+    const n = moves.length // 0 when an opponent forfeits early
+    const back = Math.min(62, 1000 / Math.max(1, n))
+    const forward = Math.min(140, 2800 / Math.max(1, n))
     await wait(450)
     animate(ring, [
       { opacity: 0, transform: 'rotate(0) scale(.9)' },
