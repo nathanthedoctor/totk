@@ -27,8 +27,6 @@ export type Game = {
     mark: number
     joined_at: string
     gave_up: boolean
-    /** Agreed to remove this game for everyone. */
-    wants_removed: boolean
     players: { username: string }
   }[]
 }
@@ -38,6 +36,7 @@ export type Tile = { board: number; position: number; text: string | null }
 export type GameDetail = Omit<Game, 'game_players'> & {
   elapsed_ms: number
   running_since: string | null
+  /** Null while unfinished, and when someone gave up a solo game. */
   winner_id: string | null
   finished_at: string | null
   penalty_challenge: string | null
@@ -91,7 +90,7 @@ export function describeGame(g: Game) {
 export const MAX_PLAYERS = 6
 
 const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
-  game_players (player_id, mark, joined_at, gave_up, wants_removed, players (username))`
+  game_players (player_id, mark, joined_at, gave_up, players (username))`
 
 const byJoinTime = <T extends Game>(g: T): T => ({
   ...g,
@@ -130,7 +129,7 @@ export async function fetchLobby(playerId: string): Promise<{ mine: Game[]; open
   }
 }
 
-export type FinishedGame = Game & { elapsed_ms: number; winner_id: string; finished_at: string }
+export type FinishedGame = Game & { elapsed_ms: number; winner_id: string | null; finished_at: string }
 
 export async function fetchHistory(playerId: string): Promise<FinishedGame[]> {
   const { data, error } = await supabase
@@ -152,7 +151,7 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
       `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
       elapsed_ms, running_since, winner_id, finished_at,
       penalty_challenge, penalty, penalty_by, penalty_to, penalty_at_ms, penalty_out, game_tiles (board, position, text),
-      game_players (player_id, mark, joined_at, gave_up, wants_removed, players (username), marks (position, created_at))`,
+      game_players (player_id, mark, joined_at, gave_up, players (username), marks (position, created_at))`,
     )
     .eq('code', code)
     .returns<GameDetail[]>()
@@ -257,6 +256,8 @@ export function useLive<T>(load: () => Promise<T>, tables: string[], gameIdOf?: 
     const recheck = setInterval(onVisible, RECHECK_MS)
     return () => {
       latest.current++
+      // A load still running must not end up waiting for itself.
+      newest.current = Promise.resolve()
       clearInterval(recheck)
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)

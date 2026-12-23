@@ -3,7 +3,6 @@ import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
 import { PenaltyCard, PenaltyReveal } from './Penalty'
-import { RemoveGame } from './RemoveGame'
 import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
@@ -85,6 +84,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const me = game.game_players.find((p) => p.player_id === player.id)!
   const others = game.game_players.filter((p) => p !== me)
   const winner = game.game_players.find((p) => p.player_id === game.winner_id)
+  const over = game.status === 'finished'
   const mine = new Set(me.marks.map((m) => m.position))
   for (const [position, done] of Object.entries(pending)) {
     if (done) mine.add(+position)
@@ -140,8 +140,8 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
       <PenaltyReveal game={game} player={player} />
       <div className="top">
         <Clock game={game} offset={offset} />
-        {winner ? (
-          <h1 role="status">{winner === me ? 'You win!' : `${winner.players.username} wins!`}</h1>
+        {over ? (
+          <h1 role="status">{!winner ? 'You gave up' : winner === me ? 'You win!' : `${winner.players.username} wins!`}</h1>
         ) : (
           <button className={playing ? '' : 'primary'} disabled={busy} onClick={() => void act('set_paused', { p_paused: playing })}>
             {playing ? 'Pause' : 'Resume'}
@@ -213,12 +213,12 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
       <div className="side">
         <div className="person"><Mark mark={me.mark} /> <strong>You</strong></div>
         <p className="progress">{my.text}</p>
-        {!winner && !me.gave_up && (
+        {!over && !me.gave_up && (
           <button className={my.met ? 'primary ready' : ''} disabled={!my.met || busy} onClick={() => void act('confirm_win')}>
             Confirm win
           </button>
         )}
-        {winner && (
+        {over && (
           <div className="row">
             <a className="button" href="#/">Lobby</a>
             <a className="button" href="#/history">History</a>
@@ -234,7 +234,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           onSkip={(how) => void act('skip_penalty', { p_how: how })}
         />
 
-        {others.length > 0 && !game.mirror && !winner && (
+        {others.length > 0 && !game.mirror && !over && (
           <p className="muted small hint">
             Small marks on your squares are challenges you share. Pick a board to see everything they've done.
           </p>
@@ -274,13 +274,15 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         )}
 
         <div className="manage">
-          {!winner && others.length > 0 && !me.gave_up && !givingUp && (
+          {!over && !me.gave_up && !givingUp && (
             <button className="link" onClick={() => setGivingUp(true)}>Give up</button>
           )}
-          {givingUp && !me.gave_up && !winner && (
+          {givingUp && !me.gave_up && !over && (
             <>
               <p className="small">
-                {racing.length === 1
+                {others.length === 0
+                  ? "Are you sure? The game ends and moves to your history. This can't be undone."
+                  : racing.length === 1
                   ? `${racing[0].players.username} wins the game. This can't be undone.`
                   : "You're out, and the others play on. This can't be undone."}
               </p>
@@ -290,7 +292,6 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
               </div>
             </>
           )}
-          <RemoveGame game={game} player={player} onDone={reload} onRemoved={() => (location.hash = winner ? '#/history' : '#/')} />
         </div>
       </div>
     </main>

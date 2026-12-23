@@ -109,7 +109,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
 - `game_players`: colour, symbol
 - `game_tiles`: board (0 when mirrored, otherwise the player's mark), position and a copy of the challenge text, so later edits never alter a live board
 - `marks`: player, tile, time
-- `messages`: chat, only until the game ends
+- `messages`: chat, deleted an hour after the game ends
 
 The browser can read tables but writes only through Postgres functions.
 
@@ -157,12 +157,13 @@ frontend code or in this repo, because the repo is public.
 - Changes to the challenge and penalty lists: one signed-in player with the password suggests, a
   different one approves (`list_changes`). A deck can't shrink below what a board needs.
 - Anyone can give up. The last player left wins.
-- Removing a started or finished game needs everyone who played to agree; solo games need only you.
-  In an unfinished game, nobody has to wait for a player who has been away for 7 days.
+- Only finished solo games can be removed, from History. Games with 2 or more players never can.
+  Giving up a solo game ends it with no winner, which moves it to History.
 - A player can have 20 unfinished games at most. The lobby lists open games from the last 24 hours.
 
 - Chat (`messages`): in the waiting room and on the board, for games with 2 or more players. Only the
-  game's players can read it. A database trigger deletes it when the game finishes.
+  game's players can read it. It stays open for an hour after the game;
+  a `pg_cron` job then deletes it.
 
 ## Live
 

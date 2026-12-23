@@ -7,6 +7,7 @@ import {
 } from './games'
 
 const gameId = (g: GameDetail | null) => g?.id
+const CHAT_AFTER_MS = 60 * 60 * 1000
 const canShare = typeof navigator !== 'undefined' && 'share' in navigator
 
 export function GamePage({ code, player }: { code: string; player: Player }) {
@@ -27,18 +28,20 @@ export function GamePage({ code, player }: { code: string; player: Player }) {
     )
   }
   if (game === null) {
-    return <Notice title="This game is gone" text="It was cancelled or removed, or the link is wrong." />
+    return <Notice title="This game is gone" text="It was cancelled, or the link is wrong." />
   }
   const joined = game.game_players.some((p) => p.player_id === player.id)
   if (game.status !== 'waiting' && !joined) {
     return <Notice title="Already started" text="New players can't join once a game is under way." />
   }
+  // Re-checked at least once a minute, when the game reloads.
+  const chatOpen = !game.finished_at || Date.now() - Date.parse(game.finished_at) < CHAT_AFTER_MS
   return (
     <>
       {game.status === 'waiting'
         ? <WaitingRoom game={game} player={player} reload={reload} />
         : <Board game={game} player={player} reload={reload} />}
-      {joined && game.game_players.length > 1 && game.status !== 'finished' && <Chat game={game} player={player} />}
+      {joined && game.game_players.length > 1 && chatOpen && <Chat game={game} player={player} />}
     </>
   )
 }

@@ -5,7 +5,7 @@ import { fetchMessages, play, useAction, useLive, type Game, type Player } from 
 const TABLES = ['messages']
 const PREVIEW_MS = 5000
 
-/** Chat for the players of an unfinished game. The server deletes it when the game ends. */
+/** Chat for the players of a game. The server deletes it an hour after the game ends. */
 export function Chat({ game, player }: { game: Game; player: Player }) {
   const load = useCallback(() => fetchMessages(game.id), [game.id])
   const { data: messages, failed, reload } = useLive(load, TABLES, () => game.id)
@@ -102,7 +102,7 @@ export function Chat({ game, player }: { game: Game; player: Player }) {
           </header>
           <ol ref={log} role="log" aria-live="polite" tabIndex={0} aria-label="Messages">
             {messages?.length === 0 && (
-              <li className="muted small">No messages yet. The chat is deleted when the game ends.</li>
+              <li className="muted small">No messages yet. The chat is deleted an hour after the game ends.</li>
             )}
             {messages?.map((m, i) => {
               const from = sender(m.player_id)

@@ -29,23 +29,23 @@ export function History({ player }: { player: Player }) {
           {solo.length > 1 && <ClearSolo count={solo.length} onDone={reload} />}
           <ul className="games history">
             {games.map((g) => {
-              const winner = g.game_players.find((p) => p.player_id === g.winner_id)!
+              const winner = g.game_players.find((p) => p.player_id === g.winner_id)
               const won = g.winner_id === player.id
               const names = isSolo(g) ? 'Solo game' : g.game_players.map((p) => p.players.username).join(', ')
               return (
                 <li key={g.id}>
-                  <Mark mark={winner.mark} size={28} />
+                  <Mark mark={(winner ?? g.game_players[0]).mark} size={28} />
                   <div className="grow">
                     <strong>{names}</strong>
                     <p className="muted small">
                       {describeGame(g)}.{' '}
                       {new Date(g.finished_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
                     </p>
-                    <RemoveGame game={g} player={player} onDone={reload} />
+                    {isSolo(g) && <RemoveGame game={g} onDone={reload} />}
                   </div>
                   <div className="outcome">
                     <strong className={won && !isSolo(g) ? 'won' : ''}>
-                      {isSolo(g) ? 'Finished' : won ? 'You won' : `${winner.players.username} won`}
+                      {!winner ? 'Gave up' : isSolo(g) ? 'Finished' : won ? 'You won' : `${winner.players.username} won`}
                     </strong>
                     <span className="muted small">{formatTime(g.elapsed_ms)}</span>
                   </div>
