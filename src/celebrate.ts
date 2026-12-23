@@ -357,12 +357,17 @@ export function celebrate(els: Stage, story: Story, show: Show, onEnd: () => voi
   }
 
   async function ascend() {
+    // Everything the winner completed rises, not only the winning lines, which go first and glow.
+    const raised = [...winning]
+    tiles.forEach((t, i) => {
+      if (!winning.includes(i) && (t.classList.contains('won') || t.classList.contains('free'))) raised.push(i)
+    })
     await wait(450)
-    for (const i of winning) {
+    for (const i of raised) {
       tiles[i].style.zIndex = '5'
-      glow(i)
+      if (winning.includes(i)) glow(i)
       burst(at(i), 12)
-      await wait(Math.min(120, 900 / winning.length))
+      await wait(Math.min(120, 900 / raised.length))
     }
     animate(board, Array.from({ length: 12 }, (_, k) => ({
       transform: k === 11 ? 'none' : `translate(${(k % 2 ? 1 : -1) * (1 + k * 0.45)}px, ${((k % 3) - 1) * k * 0.4}px)`,
@@ -370,7 +375,7 @@ export function celebrate(els: Stage, story: Story, show: Show, onEnd: () => voi
     await wait(680)
 
     tiles.forEach((t, i) => {
-      if (winning.includes(i)) return
+      if (raised.includes(i)) return
       const turn = (Math.random() - 0.5) * 160
       const x = ((i % 5) - 2) * 36 + (Math.random() - 0.5) * 40
       animate(t, [
@@ -406,12 +411,13 @@ export function celebrate(els: Stage, story: Story, show: Show, onEnd: () => voi
     const title = banner.querySelector('p')!
     title.style.maxWidth = `${s * 3.3}px`
     title.style.fontSize = `${s * 0.44}px`
-    // The winning squares form a slowly turning circle around the winner's symbol.
+    // The completed squares form a slowly turning circle around the winner's symbol.
     const radius = s * 2.3
-    const scale = Math.min(0.72, 13 / winning.length)
-    winning.forEach((i, k) => {
+    // Small enough that neighbours only touch at the corners, even where the circle runs diagonally.
+    const scale = Math.min(0.72, 4.6 * Math.sin(Math.PI / raised.length) * Math.SQRT1_2 + 0.05)
+    raised.forEach((i, k) => {
       const p = at(i)
-      const angle = (k / winning.length) * 360
+      const angle = (k / raised.length) * 360
       const place = (a: number, r: number, z: number, there: number) =>
         `translate(${(middle.x - p.x) * there}px, ${(middle.y - p.y) * there}px) rotate(${a}deg) translateY(${-r}px) rotate(${-a}deg) scale(${z})`
       then(animate(tiles[i], [{ transform: place(angle, 0, 1, 0) }, { transform: place(angle, radius, scale, 1) }], {

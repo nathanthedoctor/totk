@@ -146,6 +146,8 @@ export function useLive<T>(load: () => Promise<T>) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_players' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'marks' }, soon)
       // Also catches up on anything missed before connecting or while disconnected.
+      // Changes only start flowing at this message, which can come well after SUBSCRIBED.
+      .on('system', {}, soon)
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') soon()
       })
