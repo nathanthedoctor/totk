@@ -33,7 +33,7 @@ takes about a minute to wake. This app needs no server of its own, so we can ski
 1. **Sign in**: email and password, or a passkey. New players then pick a username. You stay signed
    in on each device until you sign out.
 2. **Lobby**: New game, Your games (resume), Open games (join), Rules, Challenges.
-3. **New game**: deck (Standard, Combat or Mixed), win mode, free centre square on/off.
+3. **New game**: deck (Standard, Combat or Mixed), win mode, and the modes below.
 4. **Waiting room**: rules for this game, who has joined, each player's colour and symbol, a link to
    share, and Start (host only).
 5. **Board**: the game itself.
@@ -131,7 +131,8 @@ frontend code or in this repo, because the repo is public.
 
 ## Decided (2026-12-22)
 
-- Modes are checkboxes on the new game form: Lockout, Mirror, Penalties, free centre square.
+- Modes are checkboxes on the new game form: Lockout, Mirror and Penalties. No free squares (some early
+  games had one, so the board can still show it).
 - Penalties adds one challenge that is on nobody's board. The first to do it fills no square but
   picks an opponent, who gets a random penalty from the `penalties` table. It stays secret until
   then, the clock keeps running, and it is on the honour system. One per game.

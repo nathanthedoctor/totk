@@ -12,6 +12,7 @@ export type Game = {
   host_id: string
   deck: GameDeck
   mode: Mode
+  /** Only true for some early games. New games have no free square. */
   free_centre: boolean
   /** Once someone does a challenge, nobody else can. */
   lockout: boolean
@@ -65,7 +66,6 @@ export const EXTRA_MODES = {
     name: 'Penalties',
     about: 'One extra challenge fills no square, but the first to do it gives an opponent a random real-world penalty. Needs 2 or more players.',
   },
-  free_centre: { name: 'Free centre square', about: 'The middle square counts for everyone.' },
 }
 export type ExtraMode = keyof typeof EXTRA_MODES
 
