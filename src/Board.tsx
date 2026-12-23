@@ -50,7 +50,7 @@ function useWinShow(game: GameDetail) {
     setShowing(true)
   }, [id, finished_at])
   const close = useCallback(() => setShowing(false), [])
-  return { showing, close, watch: () => setShowing(true) }
+  return { showing, close }
 }
 
 function Clock({ game, offset }: { game: GameDetail; offset: number }) {
@@ -199,7 +199,6 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         )}
         {winner && (
           <div className="row">
-            <button onClick={show.watch}>Watch the win</button>
             <a className="button" href="#/">Lobby</a>
             <a className="button" href="#/history">History</a>
           </div>

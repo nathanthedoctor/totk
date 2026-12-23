@@ -15,7 +15,6 @@ export function WinShow({ game, player, onClose }: { game: GameDetail; player: P
   const closeButton = useRef<HTMLButtonElement>(null)
   // A finished game never changes, so later reloads must not restart the show.
   const [final] = useState(game)
-  const [round, setRound] = useState(0)
   const [ended, setEnded] = useState(false)
 
   const winner = final.game_players.find((p) => p.player_id === final.winner_id)!
@@ -23,7 +22,6 @@ export function WinShow({ game, player, onClose }: { game: GameDetail; player: P
   const tiles = [...final.game_tiles].sort((a, b) => a.position - b.position)
 
   useEffect(() => {
-    setEnded(false)
     return celebrate(
       {
         stage: stage.current!, board: board.current!, banner: banner.current!,
@@ -38,7 +36,7 @@ export function WinShow({ game, player, onClose }: { game: GameDetail; player: P
       chooseShow(final),
       () => setEnded(true),
     )
-  }, [final, round])
+  }, [final])
 
   useEffect(() => {
     closeButton.current?.focus()
@@ -92,7 +90,6 @@ export function WinShow({ game, player, onClose }: { game: GameDetail; player: P
         <button ref={closeButton} className={ended ? 'primary' : ''} onClick={onClose}>
           {ended ? 'See the final board' : 'Skip'}
         </button>
-        {ended && <button onClick={() => setRound((r) => r + 1)}>Watch again</button>}
       </div>
     </div>
   )
