@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { call, DECKS, MODES, useAction, type GameDeck, type Mode } from './games'
+import { call, DECKS, EXTRA_MODES, MODES, useAction, type ExtraMode, type GameDeck, type Mode } from './games'
 
 export function NewGame() {
   const [deck, setDeck] = useState<GameDeck>('standard')
   const [mode, setMode] = useState<Mode>('line')
-  const [freeCentre, setFreeCentre] = useState(false)
+  const [on, setOn] = useState<Record<ExtraMode, boolean>>({ lockout: false, mirror: false, free_centre: false })
   const { busy, error, run } = useAction()
 
   return (
@@ -17,7 +17,9 @@ export function NewGame() {
             const code = await call<string>('create_game', {
               p_deck: deck,
               p_mode: mode,
-              p_free_centre: freeCentre,
+              p_free_centre: on.free_centre,
+              p_lockout: on.lockout,
+              p_mirror: on.mirror,
             })
             location.replace(`#/game/${code}`)
           })
@@ -42,11 +44,13 @@ export function NewGame() {
           ))}
         </fieldset>
         <fieldset>
-          <legend>Extras</legend>
-          <label className="option">
-            <input type="checkbox" checked={freeCentre} onChange={(e) => setFreeCentre(e.target.checked)} />
-            <span><strong>Free centre square</strong><span className="muted small">The middle square counts for everyone.</span></span>
-          </label>
+          <legend>Modes</legend>
+          {(Object.keys(EXTRA_MODES) as ExtraMode[]).map((m) => (
+            <label key={m} className="option">
+              <input type="checkbox" checked={on[m]} onChange={(e) => setOn({ ...on, [m]: e.target.checked })} />
+              <span><strong>{EXTRA_MODES[m].name}</strong><span className="muted small">{EXTRA_MODES[m].about}</span></span>
+            </label>
+          ))}
         </fieldset>
         <div className="row">
           <button className="primary" disabled={busy}>Create game</button>

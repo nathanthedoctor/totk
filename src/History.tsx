@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Loading, Mark } from './art'
-import { DECKS, fetchHistory, MODES, useLive, type Player } from './games'
+import { describeGame, fetchHistory, useLive, type Player } from './games'
 import { formatTime } from './progress'
 
 export function History({ player }: { player: Player }) {
@@ -34,7 +34,7 @@ export function History({ player }: { player: Player }) {
                   <div className="grow">
                     <strong>{names}</strong>
                     <p className="muted small">
-                      {DECKS[g.deck].name}, {MODES[g.mode].name.toLowerCase()}.{' '}
+                      {describeGame(g)}.{' '}
                       {new Date(g.finished_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
                     </p>
                   </div>

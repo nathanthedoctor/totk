@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Mark, MARKS } from './art'
 import { celebrate, chooseShow, matchStory } from './celebrate'
 import type { GameDetail, Player } from './games'
-import { formatTime } from './progress'
+import { boardOf, formatTime } from './progress'
 
 /** Full-screen celebration of a finished game. It has its own copy of the board to take apart. */
 export function WinShow({ game, player, onClose }: { game: GameDetail; player: Player; onClose: () => void }) {
@@ -19,7 +19,7 @@ export function WinShow({ game, player, onClose }: { game: GameDetail; player: P
 
   const winner = final.game_players.find((p) => p.player_id === final.winner_id)!
   const others = final.game_players.filter((p) => p !== winner)
-  const tiles = [...final.game_tiles].sort((a, b) => a.position - b.position)
+  const tiles = boardOf(final, winner)
 
   useEffect(() => {
     return celebrate(

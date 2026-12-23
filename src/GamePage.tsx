@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Loading, Mark, MARKS, Ring } from './art'
 import { Board } from './Board'
 import {
-  call, DECKS, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
+  call, DECKS, EXTRA_MODES, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
 } from './games'
 
 const canShare = typeof navigator !== 'undefined' && 'share' in navigator
@@ -141,6 +141,8 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
           <dl>
             <dt>Challenges</dt><dd>{DECKS[game.deck].name}</dd>
             <dt>To win</dt><dd>{MODES[game.mode].goal}</dd>
+            <dt>Boards</dt><dd>{game.mirror ? 'Everyone has the same board' : 'Everyone gets a different board'}</dd>
+            {game.lockout && <><dt>Lockout</dt><dd>{EXTRA_MODES.lockout.about}</dd></>}
             <dt>Centre square</dt><dd>{game.free_centre ? 'Free for everyone' : 'A normal challenge'}</dd>
           </dl>
           <h3>Invite link</h3>

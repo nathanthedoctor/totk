@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
-import { formatTime, progress } from './progress'
+import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
 const HEARTBEAT_MS = 60_000
@@ -75,27 +75,30 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const wanted = useRef(new Map<number, boolean>())
   const [deleting, setDeleting] = useState(false)
   const show = useWinShow(game)
+  // Whose board is on screen, when players have different ones.
+  const [viewing, setViewing] = useState<string>()
+  useEffect(() => setViewing(undefined), [game.winner_id])
 
   const ids = { p_game: game.id }
-  const free = game.free_centre ? [12] : []
-  const marksOf = (p: GameDetail['game_players'][number]) =>
-    new Set([...p.marks.map((m) => m.position), ...free])
-
   const me = game.game_players.find((p) => p.player_id === player.id)!
   const others = game.game_players.filter((p) => p !== me)
   const winner = game.game_players.find((p) => p.player_id === game.winner_id)
-  const mine = marksOf(me)
+  const mine = new Set(me.marks.map((m) => m.position))
   for (const [position, done] of Object.entries(pending)) {
     if (done) mine.add(+position)
     else mine.delete(+position)
   }
-  const my = progress(game.mode, mine)
+  const { byPlayer, mostWins } = standings(game, { id: me.player_id, done: mine })
+  const standing = (p: GameDetail['game_players'][number]) => byPlayer.get(p.player_id)!
+  const my = standing(me)
   const playing = game.status === 'playing'
-  const winning = new Set(winner ? matchStory(game).lines.flat() : [])
-  const tiles = [...game.game_tiles].sort((a, b) => a.position - b.position)
+  // With different boards, a finished game shows the winner's first.
+  const shown = (!game.mirror && (game.game_players.find((p) => p.player_id === viewing) ?? winner)) || me
+  const own = shown === me
+  const winning = new Set(winner && (game.mirror || shown === winner) ? matchStory(game).squares : [])
 
   async function toggle(position: number) {
-    if (!playing) return
+    if (!playing || !own) return
     const done = !(wanted.current.get(position) ?? mine.has(position))
     const saving = wanted.current.has(position)
     wanted.current.set(position, done)
@@ -140,44 +143,57 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           </button>
         )}
         <p className="muted small goal">
-          {game.status === 'paused' ? 'Paused for everyone. Resume to mark squares.' : MODES[game.mode].goal}
+          {game.status === 'paused'
+            ? 'Paused for everyone. Resume to mark squares.'
+            : mostWins ? 'Nobody can reach the goal any more, so the most squares wins.' : MODES[game.mode].goal}
         </p>
+        {!own && (
+          <div className="viewing">
+            <span className="person"><Mark mark={shown.mark} size={18} /> <span>{shown.players.username}'s board</span></span>
+            <button onClick={() => setViewing(me.player_id)}>Back to yours</button>
+          </div>
+        )}
       </div>
 
       <ol
-        className={`board ${playing ? '' : `locked ${game.status}`}`}
+        aria-label={own ? 'Your board' : `${shown.players.username}'s board`}
+        className={`board ${playing && own ? '' : `locked ${game.status}`}`}
         style={{
-          '--mine': MARKS[me.mark].colour,
+          '--mine': MARKS[shown.mark].colour,
           '--winner': winner && MARKS[winner.mark].colour,
         } as CSSProperties}
       >
-        {tiles.map((t) => {
-          if (t.text === null) {
+        {boardOf(game, shown).map((t) => {
+          const { text } = t
+          if (text === null) {
             return (
               <li key={t.position} className={winning.has(t.position) ? 'winning' : ''}>
                 <div className="tile free">Free</div>
               </li>
             )
           }
-          const done = mine.has(t.position)
-          const doneBy = others.filter((p) => marksOf(p).has(t.position))
+          const done = standing(shown).done.has(t.position)
+          const doneBy = game.game_players.filter((p) => p !== shown && standing(p).texts.has(sameAs(text)))
+          const blocked = game.lockout && !done && doneBy.length > 0
           return (
             <li key={t.position} className={winning.has(t.position) ? 'winning' : ''}>
               <button
-                className={`tile ${done ? 'done' : ''}`}
+                className={`tile ${done ? 'done' : ''} ${blocked ? 'blocked' : ''}`}
                 aria-pressed={done}
-                aria-disabled={!playing}
+                aria-disabled={!playing || !own || blocked}
                 aria-label={
-                  t.text + (winning.has(t.position) ? '. Winning square' : '') + (doneBy.length ? `. Done by ${doneBy.map((p) => p.players.username).join(', ')}` : '')
+                  text + (blocked ? '. Blocked' : '') + (winning.has(t.position) ? '. Winning square' : '') + (doneBy.length ? `. Done by ${doneBy.map((p) => p.players.username).join(', ')}` : '')
                 }
-                onClick={() => void toggle(t.position)}
+                onClick={() => {
+                  if (!blocked) void toggle(t.position)
+                }}
               >
                 {done && (
                   <span className="stamp">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={MARKS[me.mark].path} /></svg>
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={MARKS[shown.mark].path} /></svg>
                   </span>
                 )}
-                <span className="label">{t.text}</span>
+                <span className="label">{text}</span>
                 {doneBy.length > 0 && (
                   <span className="badges">
                     {doneBy.map((p) => <span key={p.player_id}><Mark mark={p.mark} size={16} /></span>)}
@@ -208,18 +224,32 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         {others.length > 0 && (
           <div className="minis">
             {others.map((p) => {
-              const done = marksOf(p)
-              const status = progress(game.mode, done).text
-              return (
-                <div key={p.player_id} className="mini">
+              const { done, text: status } = standing(p)
+              const content = (
+                <>
                   <div className="person"><Mark mark={p.mark} size={18} /> <span>{p.players.username}</span></div>
                   <div className="cells" role="img" aria-label={`${p.players.username}'s board: ${status}`}>
-                    {tiles.map((t) => (
+                    {boardOf(game, p).map((t) => (
                       <i key={t.position} style={done.has(t.position) ? { background: MARKS[p.mark].colour } : undefined} />
                     ))}
                   </div>
                   <p className="muted small">{status}</p>
-                </div>
+                </>
+              )
+              if (game.mirror) return <div key={p.player_id} className="mini">{content}</div>
+              return (
+                <button
+                  key={p.player_id}
+                  className="mini"
+                  aria-pressed={shown === p}
+                  aria-label={`See ${p.players.username}'s board. ${status}`}
+                  onClick={() => {
+                    setViewing(shown === p ? me.player_id : p.player_id)
+                    scrollTo({ top: 0 }) // On phones the board is above these.
+                  }}
+                >
+                  {content}
+                </button>
               )
             })}
           </div>

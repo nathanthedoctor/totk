@@ -105,7 +105,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
 - `challenges`: text, deck, variation group (optional), active or retired, who added it
 - `games`: host, deck, win mode, elapsed time, running since, status (waiting / playing / paused / finished), winner
 - `game_players`: colour, symbol
-- `game_tiles`: position and a copy of the challenge text, so later edits never alter a live board
+- `game_tiles`: board (0 when mirrored, otherwise the player's mark), position and a copy of the challenge text, so later edits never alter a live board
 - `marks`: player, tile, time
 
 The browser can read tables but writes only through Postgres functions.
@@ -124,14 +124,17 @@ frontend code or in this repo, because the repo is public.
 
 ## Assumptions (change any of these)
 
-- Two players can both complete the same challenge; claiming it does not lock it.
+- Two players can both complete the same challenge, unless Lockout is on.
 - 2 to 6 players per game. Nobody new joins after the start.
 - The game ends at the first confirmed win.
 - Open games are visible to anyone with the site; no private games at first.
 
 ## Decided (2026-12-22)
 
-- Everyone in a game gets the same 25 challenges.
+- Modes are checkboxes on the new game form: Lockout, Mirror, free centre square.
+- Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
+- Lockout blocks a challenge, matched by its text, on every other board. When it leaves nobody able
+  to reach the goal, the first player whose number of squares can't be beaten wins.
 - One shared, pausable clock.
 - Colour fill and stamp for you; corner badges plus mini boards for opponents.
 - Boards draw 25 at random, never two from the same variation group.

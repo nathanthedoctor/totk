@@ -1,5 +1,5 @@
 import type { GameDetail } from './games'
-import { formatTime, LINES } from './progress'
+import { boardOf, formatTime, LINES, sameAs } from './progress'
 
 export type Show = 'recall' | 'ascend' | 'fuse'
 
@@ -12,21 +12,32 @@ export function chooseShow(game: { id: string; mode: string }): Show {
 
 export type Move = { mark: number; position: number }
 
-/** The match in the order it was played, and the lines that won it. */
+/** The match in the order it was played, on the winner's board, and the squares that won it. */
 export function matchStory(game: GameDetail) {
-  const moves: Move[] = game.game_players
-    .flatMap((p) => p.marks.map((m) => ({ mark: p.mark, position: m.position, at: m.created_at })))
-    .sort((a, b) => a.at.localeCompare(b.at))
   const winner = game.game_players.find((p) => p.player_id === game.winner_id)!
+  const place = new Map(boardOf(game, winner).map((t) => [t.text === null ? null : sameAs(t.text), t.position]))
+  const moves: Move[] = game.game_players
+    .flatMap((p) => {
+      const theirs = boardOf(game, p)
+      return p.marks.flatMap((m) => {
+        // On another board the same challenge can be elsewhere, or missing.
+        const position = place.get(sameAs(theirs[m.position].text!))
+        return position === undefined ? [] : [{ mark: p.mark, position, at: m.created_at }]
+      })
+    })
+    .sort((a, b) => a.at.localeCompare(b.at))
   const done = new Set(winner.marks.map((m) => m.position))
   if (game.free_centre) done.add(12)
   const last = [...moves].reverse().find((m) => m.mark === winner.mark)?.position ?? -1
   const complete = LINES.filter((line) => line.every((p) => done.has(p)))
     // The line finished by the winning move comes first.
     .sort((a, b) => Number(b.includes(last)) - Number(a.includes(last)))
+  const need = game.mode === 'line' ? 1 : 3
+  // Lockout can also be won with the most squares, and then all of them count.
   const lines =
-    game.mode === 'full' ? LINES.slice(0, 5) : complete.slice(0, game.mode === 'line' ? 1 : 3)
-  return { moves, lines }
+    game.mode === 'full' ? (done.size === 25 ? LINES.slice(0, 5) : [])
+      : complete.length >= need ? complete.slice(0, need) : []
+  return { moves, lines, squares: lines.length ? [...new Set(lines.flat())] : [...done] }
 }
 
 type Stage = {
@@ -51,11 +62,10 @@ const PAD = 60
 /** Plays a show and returns a function that stops it. onEnd runs once the winner is revealed. */
 export function celebrate(els: Stage, story: Story, show: Show, onEnd: () => void): () => void {
   const { stage, board, banner, ring, clock, canvas } = els
-  const { moves, lines, elapsed } = story
+  const { moves, lines, squares: winning, elapsed } = story
   const colour = story.colours[story.winner]
   const tiles = [...board.children] as HTMLElement[]
   const ctx = canvas.getContext('2d')!
-  const winning = [...new Set(lines.flat())]
 
   let stopped = false
   let frame = 0

@@ -1,6 +1,6 @@
 import { PasskeyNudge } from './Settings'
 import { Loading, Mark, Ring } from './art'
-import { DECKS, fetchGames, MAX_PLAYERS, MODES, useLive, type Game, type Player } from './games'
+import { describeGame, fetchGames, MAX_PLAYERS, useLive, type Game, type Player } from './games'
 
 const STATUS = { waiting: 'Waiting to start', playing: 'In progress', paused: 'Paused', finished: 'Finished' }
 
@@ -62,7 +62,7 @@ function GameList(props: {
             <div className="grow">
               <strong>{g.game_players.map((p) => p.players.username).join(', ')}</strong>
               <p className="muted small">
-                {DECKS[g.deck].name}, {MODES[g.mode].name.toLowerCase()}. {STATUS[g.status]}.
+                {describeGame(g)}. {STATUS[g.status]}.
               </p>
             </div>
             <span className="marks">

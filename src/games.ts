@@ -13,12 +13,16 @@ export type Game = {
   deck: GameDeck
   mode: Mode
   free_centre: boolean
+  /** Once someone does a challenge, nobody else can. */
+  lockout: boolean
+  /** Everyone has the same board. */
+  mirror: boolean
   status: Status
   created_at: string
   game_players: { player_id: string; mark: number; joined_at: string; players: { username: string } }[]
 }
 
-export type Tile = { position: number; text: string | null }
+export type Tile = { board: number; position: number; text: string | null }
 
 export type GameDetail = Omit<Game, 'game_players'> & {
   elapsed_ms: number
@@ -41,9 +45,23 @@ export const MODES: Record<Mode, { name: string; goal: string }> = {
   full: { name: 'Full board', goal: 'Complete every square on the board.' },
 }
 
+export const EXTRA_MODES = {
+  lockout: {
+    name: 'Lockout',
+    about: 'Once someone does a challenge, it is blocked for everyone else. If nobody can reach the goal any more, the most squares wins.',
+  },
+  mirror: { name: 'Mirror', about: 'Everyone gets the same board. Otherwise each player gets a different one.' },
+  free_centre: { name: 'Free centre square', about: 'The middle square counts for everyone.' },
+}
+export type ExtraMode = keyof typeof EXTRA_MODES
+
+/** The game's settings in one line, such as "Mixed, one line, lockout". */
+export const describeGame = (g: Game) =>
+  [DECKS[g.deck].name, MODES[g.mode].name.toLowerCase(), g.lockout && 'lockout', g.mirror && 'mirror'].filter(Boolean).join(', ')
+
 export const MAX_PLAYERS = 6
 
-const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, status, created_at,
+const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, lockout, mirror, status, created_at,
   game_players (player_id, mark, joined_at, players (username))`
 
 const byJoinTime = <T extends Game>(g: T): T => ({
@@ -82,8 +100,8 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
   const { data, error } = await supabase
     .from('games')
     .select(
-      `id, code, host_id, deck, mode, free_centre, status, created_at,
-      elapsed_ms, running_since, winner_id, finished_at, game_tiles (position, text),
+      `id, code, host_id, deck, mode, free_centre, lockout, mirror, status, created_at,
+      elapsed_ms, running_since, winner_id, finished_at, game_tiles (board, position, text),
       game_players (player_id, mark, joined_at, players (username), marks (position, created_at))`,
     )
     .eq('code', code)
