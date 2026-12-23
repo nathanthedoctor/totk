@@ -31,6 +31,7 @@ section { margin-top: 40px; }
 
 button, input { font: inherit; color: inherit; border-radius: 6px; border: 1px solid var(--line); }
 input { background: var(--bg); padding: 8px 12px; min-width: 0; width: 100%; }
+button, a { touch-action: manipulation; }
 button { background: transparent; padding: 8px 16px; cursor: pointer; }
 button:hover { border-color: var(--muted); }
 button:disabled { opacity: 0.5; cursor: default; }
@@ -80,7 +81,7 @@ a { color: inherit; }
 }
 .topbar a { text-decoration: none; color: var(--muted); padding: 6px 0; }
 .topbar a:hover, .topbar a[aria-current] { color: var(--text); }
-.topbar a.brand { color: var(--glow); }
+.topbar a.brand { display: flex; align-items: center; gap: 8px; color: var(--glow); }
 .account { position: relative; margin-left: auto; min-width: 0; }
 .account > button { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 12px; }
 .account > button:hover, .account > [aria-expanded='true'] { background: var(--surface); }
@@ -113,7 +114,7 @@ a { color: inherit; }
 .switch { margin-top: 20px; text-align: center; color: var(--muted); }
 .switch .link { color: var(--text); text-decoration: underline; font-size: 1rem; }
 .nudge { margin: 28px 0 0; }
-.row.tight { margin-top: 12px; }
+.row.tight { margin-top: 12px; flex-wrap: nowrap; }
 .hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .hero .button { margin-top: 20px; }
 .games { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -167,7 +168,7 @@ form > .row { margin-top: 28px; }
   border: 1px solid transparent; border-radius: 6px; background: var(--surface); padding: 8px;
   display: grid; place-items: center; text-align: center; line-height: 1.25; overflow-wrap: break-word;
 }
-.tile .label { position: relative; }
+.tile .label { position: relative; max-width: 100%; overflow-wrap: anywhere; }
 .tile.done { background: var(--mine); color: #14110f; font-weight: 600; }
 .tile.free { border-color: var(--line); color: var(--muted); }
 .stamp { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.2; animation: stamp 0.2s ease-out; }
@@ -177,6 +178,8 @@ form > .row { margin-top: 28px; }
 .badges { position: absolute; right: 4px; bottom: 4px; display: flex; }
 .badges span { background: var(--bg); border-radius: 50%; padding: 4px; line-height: 0; margin-left: -4px; }
 .locked .tile { cursor: default; }
+.board.finished li:not(.winning) .tile { opacity: 0.55; }
+.winning { border-radius: 6px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--winner), 0 0 16px var(--winner); }
 .locked.paused .tile { opacity: 0.5; }
 .clock { font-size: 2.25rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .top button, .side > button { margin-top: 12px; }
@@ -202,10 +205,7 @@ form > .row { margin-top: 28px; }
   .clock { font-size: 1.75rem; }
 }
 @media (max-width: 480px) {
-  .topbar { column-gap: 14px; padding-inline: 16px; }
-  .account { max-width: 104px; }
-  .account > button { padding: 6px 8px; gap: 6px; }
-  .account .person-icon { display: none; }
+  .topbar .brand span { display: none; }
 }
 @media (max-width: 640px) {
   .hero .ring { width: 88px; height: 88px; }
@@ -225,4 +225,68 @@ form > .row { margin-top: 28px; }
   .history li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 14px; }
   .history .outcome { grid-area: 2 / 2; display: flex; gap: 10px; text-align: left; align-items: baseline; }
   .history .button { grid-area: 1 / 3 / 3 / 4; }
+}
+
+/* Winning show */
+.show {
+  position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--bg);
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+}
+.stage { position: relative; width: min(100%, 600px, calc(100dvh - 240px)); padding: 124px 0 0; perspective: 1100px; }
+.show-clock {
+  position: absolute; top: 88px; left: 0; right: 0; text-align: center;
+  font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.show-board { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; transform-style: preserve-3d; }
+.show-tile {
+  position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--surface); padding: 5px;
+  display: grid; place-items: center; text-align: center; will-change: transform;
+  font-size: clamp(0.5625rem, 2.1vw, 0.875rem); line-height: 1.2; overflow-wrap: break-word;
+}
+.show-tile b { position: relative; font-weight: 400; }
+.show-stamp { position: absolute; inset: 10%; width: 80%; height: 80%; fill: #14110f; opacity: 0; }
+.show-tile.won, .show-tile.free { background: var(--mine); color: #14110f; }
+.show-tile.won b { font-weight: 600; }
+.show-tile.won .show-stamp { opacity: 0.2; }
+.show-tile .badges [hidden] { display: none; }
+.show-tile .badges svg { width: 12px; height: 12px; }
+.fx { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); z-index: 3; pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 90px, #000 calc(100% - 90px), transparent); }
+.show-ring { position: absolute; left: 50%; top: calc(50% + 62px); width: 118%; translate: -50% -50%; color: var(--glow); opacity: 0; }
+.banner {
+  /* Centred on the board, below the space kept above it for the winner's name. */
+  position: absolute; inset: 124px 0 0; z-index: 4; opacity: 0; pointer-events: none;
+  display: grid; place-content: center; justify-items: center; text-align: center;
+}
+.banner svg { width: clamp(64px, 16vw, 110px); fill: var(--mine); filter: drop-shadow(0 0 24px var(--mine)); }
+.banner p {
+  margin: 8px 0 0; max-width: 100%; font-size: clamp(1.75rem, 7vw, 3.25rem); font-weight: 700; line-height: 1.05;
+  overflow-wrap: anywhere; text-shadow: 0 2px 24px #000, 0 0 4px #000;
+}
+.banner small { margin-top: 10px; font-size: 1.5rem; line-height: 1.2; text-shadow: 0 0 8px #000; }
+.show-actions { position: relative; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* Phones: thumb-sized targets and less empty space */
+.share { display: none; }
+@media (pointer: coarse) {
+  .share { display: block; }
+}
+@media (max-width: 640px) {
+  .topbar { flex-wrap: nowrap; gap: 16px; padding: 6px 16px; }
+  .topbar a, .topbar .account > button, .link, .more a { min-height: 44px; }
+  .topbar a, .more a { display: flex; align-items: center; }
+  main { padding: 12px 16px 56px; }
+  .play { padding: 4px 8px 96px; }
+  .link { font-size: 0.9375rem; }
+  .entry .ring { width: 132px; height: 132px; }
+  .entry h1 { font-size: 2.25rem; margin-top: 12px; }
+  .games:not(.history) li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+  .games:not(.history) .marks { grid-area: 2 / 1; }
+  .games:not(.history) .button { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  /* The board fills the screen, so bring Confirm to the thumb once it can be pressed. */
+  .side > button.ready {
+    position: fixed; z-index: 5; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto; min-height: 52px; margin: 0; font-size: 1.125rem; box-shadow: 0 6px 24px #000c;
+  }
 }

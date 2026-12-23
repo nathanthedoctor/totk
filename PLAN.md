@@ -149,7 +149,9 @@ frontend code or in this repo, because the repo is public.
 - Phones: the same site, installable to the home screen (manifest and icons in `public/`).
 - Reset emails only reach members of the Supabase project until a real email sender (SMTP) is set
   under Authentication > Emails in the dashboard.
-- Winning animation: three candidates in `previews/win-animations.html`, waiting for a choice.
+- Winning animations (`src/celebrate.ts`): one line plays Recall, three lines and full board play
+  Ascend, and about 1 game in 4 plays Fuse instead, chosen from the game's id so everyone sees the
+  same one. The winning squares must stay visible at the end. Early versions are in `previews/`.
 
 ## Look and feel
 

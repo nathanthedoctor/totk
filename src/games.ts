@@ -24,7 +24,8 @@ export type GameDetail = Omit<Game, 'game_players'> & {
   elapsed_ms: number
   running_since: string | null
   winner_id: string | null
-  game_players: (Game['game_players'][number] & { marks: { position: number }[] })[]
+  finished_at: string | null
+  game_players: (Game['game_players'][number] & { marks: { position: number; created_at: string }[] })[]
   game_tiles: Tile[]
 }
 
@@ -82,8 +83,8 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
     .from('games')
     .select(
       `id, code, host_id, deck, mode, free_centre, status, created_at,
-      elapsed_ms, running_since, winner_id, game_tiles (position, text),
-      game_players (player_id, mark, joined_at, players (username), marks (position))`,
+      elapsed_ms, running_since, winner_id, finished_at, game_tiles (position, text),
+      game_players (player_id, mark, joined_at, players (username), marks (position, created_at))`,
     )
     .eq('code', code)
     .returns<GameDetail[]>()

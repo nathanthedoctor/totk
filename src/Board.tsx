@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Mark, MARKS } from './art'
+import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
 import { formatTime, progress } from './progress'
+import { WinShow } from './WinShow'
 
 const HEARTBEAT_MS = 60_000
 
@@ -34,6 +36,23 @@ function useServerOffset(gameId: string) {
   return offset
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Plays the win once per device, including for someone who was away when it happened. */
+function useWinShow(game: GameDetail) {
+  const [showing, setShowing] = useState(false)
+  const { id, finished_at } = game
+  useEffect(() => {
+    if (!finished_at || Date.now() - Date.parse(finished_at) > DAY_MS) return
+    const key = `totk-bingo-seen-${id}`
+    if (localStorage.getItem(key)) return
+    localStorage.setItem(key, '1')
+    setShowing(true)
+  }, [id, finished_at])
+  const close = useCallback(() => setShowing(false), [])
+  return { showing, close, watch: () => setShowing(true) }
+}
+
 function Clock({ game, offset }: { game: GameDetail; offset: number }) {
   const [, tick] = useState(0)
   const running = game.running_since !== null
@@ -55,6 +74,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const [pending, setPending] = useState<Record<number, boolean>>({})
   const wanted = useRef(new Map<number, boolean>())
   const [deleting, setDeleting] = useState(false)
+  const show = useWinShow(game)
 
   const ids = { p_game: game.id }
   const free = game.free_centre ? [12] : []
@@ -71,6 +91,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   }
   const my = progress(game.mode, mine)
   const playing = game.status === 'playing'
+  const winning = new Set(winner ? matchStory(game).lines.flat() : [])
   const tiles = [...game.game_tiles].sort((a, b) => a.position - b.position)
 
   async function toggle(position: number) {
@@ -108,6 +129,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
 
   return (
     <main className="play">
+      {show.showing && winner && <WinShow game={game} player={player} onClose={show.close} />}
       <div className="top">
         <Clock game={game} offset={offset} />
         {winner ? (
@@ -124,22 +146,29 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
 
       <ol
         className={`board ${playing ? '' : `locked ${game.status}`}`}
-        style={{ '--mine': MARKS[me.mark].colour } as CSSProperties}
+        style={{
+          '--mine': MARKS[me.mark].colour,
+          '--winner': winner && MARKS[winner.mark].colour,
+        } as CSSProperties}
       >
         {tiles.map((t) => {
           if (t.text === null) {
-            return <li key={t.position}><div className="tile free">Free</div></li>
+            return (
+              <li key={t.position} className={winning.has(t.position) ? 'winning' : ''}>
+                <div className="tile free">Free</div>
+              </li>
+            )
           }
           const done = mine.has(t.position)
           const doneBy = others.filter((p) => marksOf(p).has(t.position))
           return (
-            <li key={t.position}>
+            <li key={t.position} className={winning.has(t.position) ? 'winning' : ''}>
               <button
                 className={`tile ${done ? 'done' : ''}`}
                 aria-pressed={done}
                 aria-disabled={!playing}
                 aria-label={
-                  t.text + (doneBy.length ? `. Done by ${doneBy.map((p) => p.players.username).join(', ')}` : '')
+                  t.text + (winning.has(t.position) ? '. Winning square' : '') + (doneBy.length ? `. Done by ${doneBy.map((p) => p.players.username).join(', ')}` : '')
                 }
                 onClick={() => void toggle(t.position)}
               >
@@ -164,12 +193,13 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         <div className="person"><Mark mark={me.mark} /> <strong>You</strong></div>
         <p className="progress">{my.text}</p>
         {!winner && (
-          <button className={my.met && playing ? 'primary' : ''} disabled={!my.met || !playing || busy} onClick={() => void act('confirm_win')}>
+          <button className={my.met && playing ? 'primary ready' : ''} disabled={!my.met || !playing || busy} onClick={() => void act('confirm_win')}>
             Confirm win
           </button>
         )}
         {winner && (
           <div className="row">
+            <button onClick={show.watch}>Watch the win</button>
             <a className="button" href="#/">Lobby</a>
             <a className="button" href="#/history">History</a>
           </div>

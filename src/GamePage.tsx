@@ -5,6 +5,8 @@ import {
   call, DECKS, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
 } from './games'
 
+const canShare = typeof navigator !== 'undefined' && 'share' in navigator
+
 export function GamePage({ code, player }: { code: string; player: Player }) {
   const load = useCallback(() => fetchGame(code), [code])
   const { data: game, failed, reload } = useLive(load)
@@ -61,6 +63,14 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
       await call('leave_game', { p_game: game.id })
       location.hash = '#/'
     })
+
+  async function share() {
+    try {
+      await navigator.share({ title: 'TotK Bingo', text: 'Join my bingo game', url: location.href })
+    } catch {
+      // They closed the share sheet.
+    }
+  }
 
   async function copy() {
     try {
@@ -136,6 +146,7 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
           <h3>Invite link</h3>
           <div className="row">
             <input readOnly aria-label="Invite link" value={location.href} onFocus={(e) => e.target.select()} />
+            {canShare && <button className="share" onClick={() => void share()}>Share</button>}
             <button onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
           </div>
         </section>

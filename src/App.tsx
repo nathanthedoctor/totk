@@ -62,7 +62,10 @@ export function App() {
   return (
     <>
       <nav className="topbar" aria-label="Main">
-        <a className="brand" href="#/">TotK Bingo</a>
+        <a className="brand" href="#/" aria-label="TotK Bingo lobby">
+          <img src="/favicon.svg" width="30" height="30" alt="" />
+          <span>TotK Bingo</span>
+        </a>
         <a href="#/rules" aria-current={current('rules')}>Rules</a>
         <a href="#/challenges" aria-current={current('challenges')}>Challenges</a>
         {auth.state === 'ready' && (
