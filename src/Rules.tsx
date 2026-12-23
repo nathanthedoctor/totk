@@ -31,6 +31,7 @@ export function Rules() {
         <li>If nobody opens the game for 2 hours, it pauses itself and takes that time off the clock.</li>
         <li>Once you meet the goal, press Confirm win. You can do it even while the game is paused. The first to confirm wins.</li>
         <li>You can give up at any time. If only one player is left, they win.</li>
+        <li>Only the players in a game can read its chat. It's deleted when the game ends.</li>
         <li>In Lockout, a challenge is blocked wherever it sits on the other boards. Unmarking it frees it again. If the most squares decides the game and it's a tie, whoever got there first wins.</li>
       </ul>
       <h2>Penalties</h2>

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Loading, Mark, MARKS, Ring } from './art'
 import { Board } from './Board'
+import { Chat } from './Chat'
 import {
   call, DECKS, EXTRA_MODES, fetchGame, MAX_PLAYERS, MODES, ONE_GAME, useAction, useLive, type Game, type GameDetail, type Player,
 } from './games'
@@ -28,11 +29,18 @@ export function GamePage({ code, player }: { code: string; player: Player }) {
   if (game === null) {
     return <Notice title="This game is gone" text="It was cancelled or removed, or the link is wrong." />
   }
-  if (game.status === 'waiting') return <WaitingRoom game={game} player={player} reload={reload} />
-  if (!game.game_players.some((p) => p.player_id === player.id)) {
+  const joined = game.game_players.some((p) => p.player_id === player.id)
+  if (game.status !== 'waiting' && !joined) {
     return <Notice title="Already started" text="New players can't join once a game is under way." />
   }
-  return <Board game={game} player={player} reload={reload} />
+  return (
+    <>
+      {game.status === 'waiting'
+        ? <WaitingRoom game={game} player={player} reload={reload} />
+        : <Board game={game} player={player} reload={reload} />}
+      {joined && game.game_players.length > 1 && game.status !== 'finished' && <Chat game={game} player={player} />}
+    </>
+  )
 }
 
 function Notice({ title, text }: { title: string; text: string }) {

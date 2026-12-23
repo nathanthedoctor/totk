@@ -109,6 +109,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
 - `game_players`: colour, symbol
 - `game_tiles`: board (0 when mirrored, otherwise the player's mark), position and a copy of the challenge text, so later edits never alter a live board
 - `marks`: player, tile, time
+- `messages`: chat, only until the game ends
 
 The browser can read tables but writes only through Postgres functions.
 
@@ -159,6 +160,9 @@ frontend code or in this repo, because the repo is public.
 - Removing a started or finished game needs everyone who played to agree; solo games need only you.
   In an unfinished game, nobody has to wait for a player who has been away for 7 days.
 - A player can have 20 unfinished games at most. The lobby lists open games from the last 24 hours.
+
+- Chat (`messages`): in the waiting room and on the board, for games with 2 or more players. Only the
+  game's players can read it. A database trigger deletes it when the game finishes.
 
 ## Live
 

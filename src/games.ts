@@ -161,6 +161,21 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
 }
 
 /** Calls a game function. Throws an Error whose message is fit to show the player. */
+export type Message = { id: number; player_id: string; text: string; created_at: string }
+
+/** The latest messages in a game, oldest first. Only its players get any. */
+export async function fetchMessages(gameId: string): Promise<Message[]> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id, player_id, text, created_at')
+    .eq('game_id', gameId)
+    .order('id', { ascending: false })
+    .limit(200)
+    .returns<Message[]>()
+  if (error) throw new Error(error.message)
+  return data.reverse()
+}
+
 export async function call<T = void>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
   if (error) {
@@ -221,7 +236,7 @@ export function useLive<T>(load: () => Promise<T>, tables: string[], gameIdOf?: 
     const channel = supabase.channel(`live-${++channelCount}`)
     for (const table of tables) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
-        // A deleted row comes with only its key, which always includes the game.
+        // A deleted row comes with only its key, which includes the game except in messages.
         const row = (change.eventType === 'DELETE' ? change.old : change.new) as { id?: string; game_id?: string }
         const id = table === 'games' ? row.id : row.game_id
         if (!only.current || !id || id === only.current) soon()

@@ -327,3 +327,38 @@ button.mini[aria-pressed='true'] { border-color: var(--glow); }
 
 /* Entries that wrap, such as penalties, need room between them. */
 .list li { padding-block: 9px; line-height: 1.35; }
+
+/* Chat */
+.chat-open, .chat-preview, .chat-panel { position: fixed; z-index: 6; right: max(20px, env(safe-area-inset-right)); background: var(--surface); box-shadow: 0 6px 24px #0008; }
+.chat-open { bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.chat-open .count { min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--glow); color: #10241a; font-size: 0.8125rem; font-weight: 700; line-height: 22px; text-align: center; }
+.chat-preview {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 54px); max-width: min(300px, calc(100vw - 40px)); text-align: left;
+  font-size: 0.9375rem; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; padding-block: 8px 0; border-bottom-width: 8px; border-bottom-color: var(--surface);
+}
+.chat-panel {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 54px); width: 340px; height: min(350px, calc(100dvh - 160px));
+  display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px;
+}
+.chat-panel header { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px 10px 14px; border-bottom: 1px solid var(--line); }
+.chat-panel h2 { font-size: 1rem; }
+.chat-panel ol { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 12px 14px; list-style: none; }
+.chat-panel li { margin-top: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.chat-panel li:first-child { margin-top: 0; }
+.chat-panel li.follows { margin-top: 3px; }
+.chat-panel .from { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+.chat-panel time { font-size: 0.75rem; }
+.chat-panel .error { margin: 0; padding: 0 14px 8px; }
+.chat-panel form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .chat-open, .chat-preview { right: 12px; }
+  /* From the top, so that the phone's keyboard never covers it. */
+  .chat-panel { top: max(8px, env(safe-area-inset-top)); bottom: auto; left: 8px; right: 8px; width: auto; height: 50dvh; }
+  .chat-panel .link { min-height: 44px; }
+  .chat-panel header { padding-block: 0; }
+  /* Above the Confirm button once that is fixed to the bottom. */
+  .play:has(.ready) ~ .chat .chat-open { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 62px); }
+  .play:has(.ready) ~ .chat .chat-preview { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 116px); }
+}
+/* Room to scroll the last buttons clear of the chat button. */
+main:has(~ .chat) { padding-bottom: 96px; }
