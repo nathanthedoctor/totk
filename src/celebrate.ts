@@ -33,9 +33,10 @@ export function matchStory(game: GameDetail) {
     // The line finished by the winning move comes first.
     .sort((a, b) => Number(b.includes(last)) - Number(a.includes(last)))
   const need = game.mode === 'line' ? 1 : 3
-  // Lockout can also be won with the most squares, and then all of them count.
+  // Winning with the most squares has no lines, so all of them count.
   const lines =
-    game.mode === 'full' ? (done.size === 25 ? LINES.slice(0, 5) : [])
+    game.mode === 'most' ? []
+      : game.mode === 'full' ? (done.size === 25 ? LINES.slice(0, 5) : [])
       : complete.length >= need ? complete.slice(0, need) : []
   return { moves, lines, squares: lines.length ? [...new Set(lines.flat())] : [...done] }
 }

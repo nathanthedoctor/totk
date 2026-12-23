@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, type Deck } from './db'
 
 export type Player = { id: string; username: string }
-export type Mode = 'line' | 'three_lines' | 'full'
+export type Mode = 'line' | 'three_lines' | 'full' | 'most'
 export type GameDeck = Deck | 'mixed'
 export type Status = 'waiting' | 'playing' | 'paused' | 'finished'
 
@@ -54,6 +54,8 @@ export const MODES: Record<Mode, { name: string; goal: string }> = {
   line: { name: 'One line', goal: 'Complete 5 in a row: across, down or diagonal.' },
   three_lines: { name: 'Three lines', goal: 'Complete 3 different lines. Lines can share squares.' },
   full: { name: 'Full board', goal: 'Complete every square on the board.' },
+  // Always with lockout: otherwise everyone could catch up, which makes it a full board.
+  most: { name: 'Most squares', goal: 'Get the most squares. You win once nobody can catch up.' },
 }
 
 export const EXTRA_MODES = {

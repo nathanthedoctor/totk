@@ -139,6 +139,7 @@ frontend code or in this repo, because the repo is public.
   The list is a tab on the Challenges page, edited with the same password.
   The only ways out are paying the giver $5 (settled outside the app) or forfeiting.
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
+- Ways to win: one line, three lines, full board, or most squares, which always has Lockout on.
 - Lockout blocks a challenge, matched by its text, on every other board. When it leaves nobody able
   to reach the goal, the first player whose number of squares can't be beaten wins.
 - One shared, pausable clock.

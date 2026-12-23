@@ -26,7 +26,7 @@ const squares = (n: number) => `${n} square${n === 1 ? '' : 's'}`
 const completeLines = (done: Set<number>) => LINES.filter((line) => line.every((p) => done.has(p))).length
 
 export const reachesGoal = (mode: Mode, done: Set<number>) =>
-  mode === 'full' ? done.size === 25 : completeLines(done) >= (mode === 'line' ? 1 : 3)
+  mode === 'full' || mode === 'most' ? done.size === 25 : completeLines(done) >= (mode === 'line' ? 1 : 3)
 
 /** Whoever got out of a penalty by forfeiting. */
 export const forfeiter = (game: GameDetail) => (game.penalty_out === 'forfeit' ? game.penalty_to : null)
@@ -62,7 +62,9 @@ export function standings(game: GameDetail, mine?: { id: string; done: Set<numbe
   const out = forfeiter(game)
   const racing = all.filter((r) => r.id !== out)
   // Lockout can put the goal out of everyone's reach. Then the most squares wins.
-  const mostWins = game.lockout && racing.length > 0 && !racing.some((r) => reachesGoal(game.mode, r.possible))
+  const mostWins = game.mode === 'most'
+    ? racing.length > 1
+    : game.lockout && racing.length > 0 && !racing.some((r) => reachesGoal(game.mode, r.possible))
 
   const byPlayer = new Map<string, Standing>()
   for (const r of all) {
@@ -82,7 +84,7 @@ export function standings(game: GameDetail, mine?: { id: string; done: Set<numbe
 function describe(mode: Mode, r: { done: Set<number>; possible: Set<number> }, mostWins: boolean, leads: boolean) {
   if (mostWins) return leads ? `${squares(r.done.size)}, can't be caught` : squares(r.done.size)
   if (!reachesGoal(mode, r.possible)) return `${squares(r.done.size)}, goal blocked`
-  if (mode === 'full') return `${r.done.size} of 25 squares`
+  if (mode === 'full' || mode === 'most') return `${r.done.size} of 25 squares`
   if (mode === 'three_lines') return `${Math.min(completeLines(r.done), 3)} of 3 lines`
   if (completeLines(r.done)) return 'Line complete'
   const open = LINES.filter((line) => line.every((p) => r.possible.has(p)))

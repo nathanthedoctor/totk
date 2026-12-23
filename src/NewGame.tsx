@@ -6,6 +6,7 @@ export function NewGame() {
   const [mode, setMode] = useState<Mode>('line')
   const [on, setOn] = useState<Record<ExtraMode, boolean>>({ lockout: false, mirror: false, penalties: false })
   const { busy, error, run } = useAction()
+  const lockout = on.lockout || mode === 'most'
 
   return (
     <main className="narrow">
@@ -18,7 +19,7 @@ export function NewGame() {
               p_deck: deck,
               p_mode: mode,
               p_free_centre: false,
-              p_lockout: on.lockout,
+              p_lockout: lockout,
               p_mirror: on.mirror,
               p_penalties: on.penalties,
             })
@@ -48,8 +49,13 @@ export function NewGame() {
           <legend>Modes</legend>
           {(Object.keys(EXTRA_MODES) as ExtraMode[]).map((m) => (
             <label key={m} className="option">
-              <input type="checkbox" checked={on[m]} onChange={(e) => setOn({ ...on, [m]: e.target.checked })} />
-              <span><strong>{EXTRA_MODES[m].name}</strong><span className="muted small">{EXTRA_MODES[m].about}</span></span>
+              <input
+                type="checkbox"
+                checked={m === 'lockout' ? lockout : on[m]}
+                disabled={m === 'lockout' && mode === 'most'}
+                onChange={(e) => setOn({ ...on, [m]: e.target.checked })}
+              />
+              <span><strong>{EXTRA_MODES[m].name}{m === 'lockout' && mode === 'most' && ' (always on for Most squares)'}</strong><span className="muted small">{EXTRA_MODES[m].about}</span></span>
             </label>
           ))}
         </fieldset>
