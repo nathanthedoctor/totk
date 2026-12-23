@@ -1,6 +1,6 @@
 # TotK Bingo: plan
 
-Status, 2026-12-22: steps 1 to 4 of the build order are done. Next is step 5.
+Status, 2026-12-22: everything in the build order is done and live.
 
 ## The game in one paragraph
 
@@ -39,13 +39,15 @@ takes about a minute to wake. This app needs no server of its own, so we can ski
 5. **Board**: the game itself.
 6. **Rules**: how to play and what each mode means.
 7. **Settings**: change username or password, manage passkeys. The email is fixed and private.
-8. **Challenges**: anyone can browse. Adding, editing or retiring one needs the admin password.
+8. **Challenges**: anyone can browse. Changes need the password and a second person.
+9. **History**: finished games, and removing them.
 
 ## Win modes
 
 - **One line**: 5 in a row (row, column or diagonal)
 - **Three lines**: any 3 different lines; lines may share squares
 - **Full board**: all 25 squares
+- **Most squares**: always with Lockout; the first player who can't be overtaken
 
 ## Decks and board generation
 
@@ -95,7 +97,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
 
 1. Marking a square is on the honour system. Click again to undo.
 2. When your marks meet the win condition, the Confirm button lights up.
-3. Confirm asks the server to check the marks. The first valid confirm wins.
+3. Confirm asks the server to check the marks. The first valid confirm wins, even while paused.
 4. On every screen: the winning line lights up square by square, the board flips to the winner's
    colour, then a results card shows the time and everyone's final board.
 
@@ -119,8 +121,8 @@ frontend code or in this repo, because the repo is public.
 2. DONE: Sign in, lobby, new game, waiting room, rules page
 3. DONE: Board, marking, win detection (playable solo)
 4. DONE: Live multiplayer, pause and resume
-5. Win animation, visual polish, phone layout
-6. Deploy, then a real test game with two players
+5. DONE: Win animation, visual polish, phone layout
+6. DONE: Deploy, then a real test game with two players
 
 ## Assumptions (change any of these)
 
@@ -136,7 +138,7 @@ frontend code or in this repo, because the repo is public.
 - Penalties adds one challenge that is on nobody's board. The first to do it fills no square but
   picks an opponent, who gets a random penalty from the `penalties` table. It stays secret until
   then, the clock keeps running, and it is on the honour system. One per game.
-  The list is a tab on the Challenges page, edited with the same password.
+  The list is a tab on the Challenges page, edited the same way.
   The only ways out are paying the giver $5 (settled outside the app) or forfeiting.
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
 - Ways to win: one line, three lines, full board, or most squares, which always has Lockout on.
@@ -151,9 +153,17 @@ frontend code or in this repo, because the repo is public.
 - Real accounts, so that strangers who find the game could play it too. No email validation.
 - Mixed deck: half Standard, half Combat. Topics shared by both decks appear once.
 
+- Changes to the challenge and penalty lists: one signed-in player with the password suggests, a
+  different one approves (`list_changes`). A deck can't shrink below what a board needs.
+- Anyone can give up. The last player left wins.
+- Removing a started or finished game needs everyone who played to agree; solo games need only you.
+  In an unfinished game, nobody has to wait for a player who has been away for 7 days.
+- A player can have 20 unfinished games at most. The lobby lists open games from the last 24 hours.
+
 ## Live
 
 - https://totk-bingo.pages.dev, on Cloudflare Pages. Publish with `npm run deploy`.
+- Security headers are in `public/_headers`. A new outside service must be added there too.
 - Never change `rp_id`: every passkey is tied to that address.
 - Passkey settings must be set in the Supabase dashboard; `supabase config push` skips them.
 - Phones: the same site, installable to the home screen (manifest and icons in `public/`).

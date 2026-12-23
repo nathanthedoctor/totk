@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { admin, fetchChallenges, type Challenge, type ListName } from './db'
+import { useState, type FormEvent } from 'react'
+import { admin, fetchChallenges, fetchChanges, type Challenge, type ListChange, type ListName } from './db'
+import { useLive, type Player } from './games'
 
 const DECKS: { id: ListName; name: string }[] = [
   { id: 'standard', name: 'Standard' },
@@ -7,28 +8,24 @@ const DECKS: { id: ListName; name: string }[] = [
   { id: 'penalties', name: 'Penalties' },
 ]
 
-export function Challenges() {
-  const [all, setAll] = useState<Challenge[] | null>(null)
-  const [loadError, setLoadError] = useState('')
-  const [deck, setDeck] = useState<ListName>('standard')
+const load = async () => {
+  const [all, changes] = await Promise.all([fetchChallenges(), fetchChanges()])
+  return { all, changes }
+}
+const TABLES = ['list_changes']
+
+export function Challenges({ list, player }: { list?: string; player: Player | null }) {
+  const { data, failed, reload } = useLive(load, TABLES)
+  const all = data?.all
+  const [deck, setDeck] = useState<ListName>(DECKS.find((d) => d.id === list)?.id ?? 'standard')
   const [search, setSearch] = useState('')
   // Kept in memory only, so a refresh locks editing again.
   const [password, setPassword] = useState<string | null>(null)
   const [editing, setEditing] = useState<Challenge | null>(null)
+  const [confirming, setConfirming] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
-
-  const reload = useCallback(async () => {
-    try {
-      setAll(await fetchChallenges())
-      setLoadError('')
-    } catch {
-      setLoadError('Could not load the challenges.')
-    }
-  }, [])
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const [sent, setSent] = useState(false)
 
   const noun = deck === 'penalties' ? 'penalties' : 'challenges'
   const inDeck = (all ?? []).filter((c) => c.deck === deck)
@@ -42,15 +39,19 @@ export function Challenges() {
   const groupNames = [...new Set(shown.flatMap((c) => c.variation_group ?? []))].sort()
   const allGroups = [...new Set(inDeck.flatMap((c) => c.variation_group ?? []))].sort()
 
-  async function setActive(c: Challenge) {
-    const error = await admin(c.deck === 'penalties' ? 'admin_set_penalty_active' : 'admin_set_active', {
-      p_password: password,
-      p_id: c.id,
-      p_active: !c.active,
-    })
+  async function send(fn: 'propose_change' | 'decide_change', args: Record<string, unknown>) {
+    setBusy(true)
+    const error = await admin(fn, { p_password: password, ...args })
+    setBusy(false)
     setActionError(error ?? '')
-    if (!error) await reload()
+    setConfirming(null)
+    setSent(!error && fn === 'propose_change')
+    await reload()
   }
+  const setActive = (c: Challenge) =>
+    send('propose_change', { p_action: c.active ? 'retire' : 'restore', p_list: c.deck, p_id: c.id })
+  const waiting = (c: Challenge) =>
+    data?.changes.some((w) => w.target_id === c.id && (w.list === 'penalties') === (c.deck === 'penalties'))
 
   const row = (c: Challenge) => (
     <li key={c.id} className={c.active ? '' : 'retired'}>
@@ -58,14 +59,27 @@ export function Challenges() {
         {c.text}
         {!c.active && <em> (retired)</em>}
       </span>
-      {password !== null && (
+      {password !== null && waiting(c) && <span className="muted small">Change waiting</span>}
+      {password !== null && !waiting(c) && confirming === c.id && (
         <span className="actions">
-          <button className="link" onClick={() => setEditing(c)} aria-label={`Edit ${c.text}`}>
+          <button className="link sure" disabled={busy} onClick={() => void setActive(c)}>
+            Yes, {c.active ? 'retire' : 'restore'}
+          </button>
+          <button className="link" onClick={() => setConfirming(null)}>Cancel</button>
+        </span>
+      )}
+      {password !== null && !waiting(c) && confirming !== c.id && (
+        <span className="actions">
+          <button className="link" onClick={() => {
+              setEditing(c)
+              setSent(false)
+              scrollTo({ top: 0 })
+            }} aria-label={`Edit ${c.text}`}>
             Edit
           </button>
           <button
             className="link"
-            onClick={() => void setActive(c)}
+            onClick={() => setConfirming(c.id)}
             aria-label={`${c.active ? 'Retire' : 'Restore'} ${c.text}`}
           >
             {c.active ? 'Retire' : 'Restore'}
@@ -88,6 +102,8 @@ export function Challenges() {
               onClick={() => {
                 setDeck(d.id)
                 setEditing(null)
+                setConfirming(null)
+                setSent(false)
               }}
             >
               {d.name}{' '}
@@ -104,7 +120,19 @@ export function Challenges() {
         />
       </div>
 
-      {password === null ? (
+      {(data?.changes.length ?? 0) > 0 && (
+        <Waiting
+          changes={data!.changes}
+          player={player}
+          unlocked={password !== null}
+          busy={busy}
+          onDecide={(id, approve) => void send('decide_change', { p_id: id, p_approve: approve })}
+        />
+      )}
+
+      {!player ? (
+        <p className="panel muted">Sign in to suggest or approve changes.</p>
+      ) : password === null ? (
         <Unlock onUnlock={setPassword} />
       ) : (
         <ChallengeForm
@@ -116,10 +144,13 @@ export function Challenges() {
           onCancel={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null)
+            setActionError('')
+            setSent(true)
             await reload()
           }}
         />
       )}
+      {sent && <p className="ok" role="status">Sent. Someone else has to approve it before it changes anything.</p>}
       {actionError && <p className="error" role="alert">{actionError}</p>}
 
       {deck === 'penalties' && (
@@ -128,11 +159,11 @@ export function Challenges() {
         </p>
       )}
 
-      {loadError ? (
+      {failed && !all ? (
         <p className="error" role="alert">
-          {loadError} <button className="link" onClick={() => void reload()}>Try again</button>
+          Could not load the challenges. <button className="link" onClick={() => void reload()}>Try again</button>
         </p>
-      ) : all === null ? (
+      ) : !all ? (
         <p className="muted">Loading…</p>
       ) : shown.length === 0 ? (
         <p className="muted">No {noun} match.</p>
@@ -161,6 +192,53 @@ export function Challenges() {
   )
 }
 
+const VERBS = { add: 'Add', edit: 'Change', retire: 'Retire', restore: 'Restore' }
+
+/** Changes someone suggested. A different person has to approve each one. */
+function Waiting(props: {
+  changes: ListChange[]
+  player: Player | null
+  unlocked: boolean
+  busy: boolean
+  onDecide: (id: number, approve: boolean) => void
+}) {
+  const { changes, player, unlocked, busy, onDecide } = props
+  return (
+    <section className="panel waiting">
+      <h2>Waiting for approval</h2>
+      <ul className="list">
+        {changes.map((c) => {
+          const mine = c.proposed_by === player?.id
+          return (
+            <li key={c.id}>
+              <span>
+                <strong>{VERBS[c.action]}:</strong> {c.old_text ?? c.new_text}
+                {c.action === 'edit' && c.new_text !== c.old_text && <> → {c.new_text}</>}
+                {c.action === 'edit' && c.new_group !== c.old_group && (
+                  <> (group: {c.old_group ?? 'none'} → {c.new_group ?? 'none'})</>
+                )}
+                {c.action === 'add' && c.new_group && <> (group: {c.new_group})</>}
+                <span className="muted small by">
+                  {DECKS.find((d) => d.id === c.list)!.name}, from {mine ? 'you' : c.players.username}
+                </span>
+              </span>
+              {unlocked && (
+                <span className="actions">
+                  {!mine && <button className="link" disabled={busy} onClick={() => onDecide(c.id, true)}>Approve</button>}
+                  <button className="link" disabled={busy} onClick={() => onDecide(c.id, false)}>
+                    {mine ? 'Withdraw' : 'Turn down'}
+                  </button>
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {!unlocked && player && <p className="muted small">Unlock below to decide.</p>}
+    </section>
+  )
+}
+
 function Unlock({ onUnlock }: { onUnlock: (password: string) => void }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
@@ -177,7 +255,7 @@ function Unlock({ onUnlock }: { onUnlock: (password: string) => void }) {
 
   return (
     <details className="panel">
-      <summary>Add or edit</summary>
+      <summary>Suggest or approve changes</summary>
       <form className="row" onSubmit={submit}>
         <input
           type="password"
@@ -207,20 +285,25 @@ function ChallengeForm(props: {
   const penalty = deck === 'penalties'
   const [text, setText] = useState(editing?.text ?? '')
   const [group, setGroup] = useState(editing?.variation_group ?? '')
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const args = { p_password: password, p_id: editing?.id ?? null, p_text: text }
-    const error = penalty
-      ? await admin('admin_save_penalty', args)
-      : await admin('admin_save_challenge', { ...args, p_deck: deck, p_group: group })
+    const error = await admin('propose_change', {
+      p_password: password,
+      p_action: editing ? 'edit' : 'add',
+      p_list: deck,
+      p_id: editing?.id ?? null,
+      p_text: text,
+      p_group: group,
+    })
     setBusy(false)
-    if (error) return setMessage({ ok: false, text: error })
-    setMessage({ ok: true, text: `Added "${text.trim()}".` })
+    setProblem(error ?? '')
+    if (error) return
     setText('')
+    setGroup('')
     await onSaved()
   }
 
@@ -255,12 +338,10 @@ function ChallengeForm(props: {
             <option key={g} value={g} />
           ))}
         </datalist>
-        <button className="primary" disabled={busy}>{editing ? 'Save' : 'Add'}</button>
+        <button className="primary" disabled={busy}>{editing ? 'Suggest edit' : 'Suggest'}</button>
         {editing && <button type="button" onClick={onCancel}>Cancel</button>}
       </div>
-      {message && (
-        <p className={message.ok ? 'ok' : 'error'} role="status">{message.text}</p>
-      )}
+      {problem && <p className="error" role="alert">{problem}</p>}
     </form>
   )
 }

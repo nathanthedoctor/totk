@@ -39,9 +39,33 @@ export async function fetchChallenges(): Promise<Challenge[]> {
   ]
 }
 
+/** A change waiting for a second person. */
+export type ListChange = {
+  id: number
+  action: 'add' | 'edit' | 'retire' | 'restore'
+  list: ListName
+  target_id: number | null
+  old_text: string | null
+  new_text: string | null
+  old_group: string | null
+  new_group: string | null
+  proposed_by: string
+  players: { username: string }
+}
+
+export async function fetchChanges(): Promise<ListChange[]> {
+  const { data, error } = await supabase
+    .from('list_changes')
+    .select('id, action, list, target_id, old_text, new_text, old_group, new_group, proposed_by, players (username)')
+    .order('id')
+    .returns<ListChange[]>()
+  if (error) throw new Error(error.message)
+  return data
+}
+
 /** Calls a password-checked function. Resolves to an error message, or null on success. */
 export async function admin(
-  fn: 'admin_check' | 'admin_save_challenge' | 'admin_set_active' | 'admin_save_penalty' | 'admin_set_penalty_active',
+  fn: 'admin_check' | 'propose_change' | 'decide_change',
   args: Record<string, unknown>,
 ): Promise<string | null> {
   const { data, error } = await supabase.rpc(fn, args)

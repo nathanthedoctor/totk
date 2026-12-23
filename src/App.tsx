@@ -28,7 +28,9 @@ function useRoute() {
 function Page({ route, auth }: { route: string; auth: Auth }) {
   if (auth.state === 'resetting') return <NewPassword onDone={auth.done} />
   if (route === 'rules') return <Rules />
-  if (route === 'challenges') return <Challenges />
+  if (/^challenges(\/|$)/.test(route)) {
+    return <Challenges key={route} list={route.split('/')[1]} player={auth.state === 'ready' ? auth.player : null} />
+  }
   const code = route.match(/^game\/([a-z]+)$/i)?.[1].toUpperCase()
 
   switch (auth.state) {
@@ -58,7 +60,7 @@ function Page({ route, auth }: { route: string; auth: Auth }) {
 export function App() {
   const route = useRoute()
   const auth = useAuth()
-  const current = (r: string) => (route === r ? 'page' : undefined)
+  const current = (r: string) => (route.split('/')[0] === r ? 'page' : undefined)
   return (
     <>
       <nav className="topbar" aria-label="Main">

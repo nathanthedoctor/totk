@@ -1,11 +1,6 @@
-import { useEffect, useState } from 'react'
-import { EXTRA_MODES, fetchPenalties, MAX_PLAYERS, MODES } from './games'
+import { EXTRA_MODES, MAX_PLAYERS, MODES } from './games'
 
 export function Rules() {
-  const [penalties, setPenalties] = useState<string[]>([])
-  useEffect(() => {
-    fetchPenalties().then(setPenalties, () => {})
-  }, [])
   return (
     <main className="narrow prose">
       <h1>Rules</h1>
@@ -30,24 +25,20 @@ export function Rules() {
       <h2>Playing</h2>
       <ul>
         <li>Up to {MAX_PLAYERS} can play. Nobody can join after the start.</li>
-        <li>Marking is on your honour. If you mark a square by mistake, unmark it.</li>
+        <li>Marking is on your honor. If you mark a square by mistake, unmark it.</li>
         <li>Finishing a challenge doesn't block it for your opponents, unless Lockout is on.</li>
         <li>Everyone shares one clock. Anyone can pause it, and the game picks up where you left off.</li>
         <li>If nobody opens the game for 2 hours, it pauses itself and takes that time off the clock.</li>
+        <li>Once you meet the goal, press Confirm win. You can do it even while the game is paused. The first to confirm wins.</li>
+        <li>You can give up at any time. If only one player is left, they win.</li>
         <li>In Lockout, a challenge is blocked wherever it sits on the other boards. Unmarking it frees it again. If the most squares decides the game and it's a tie, whoever got there first wins.</li>
       </ul>
-      {penalties.length > 0 && (
-        <>
-          <h2>Penalties</h2>
-          <p>
-            In Penalties mode, you find out which one it is when someone earns it. The clock keeps running
-            while you do it. If you won't do yours, buy your way out by paying the opponent
-            who gave it to you $5, or forfeit. With 2 players a forfeit ends the game. With more, the
-            others play on.
-          </p>
-          <ul>{penalties.map((p) => <li key={p}>{p}</li>)}</ul>
-        </>
-      )}
+      <h2>Penalties</h2>
+      <p>
+        In Penalties mode, you find out which one it is when someone earns it. The clock keeps running
+        while you do it. If you won't, pay the opponent who gave it to you $5, or forfeit.{' '}
+        <a href="#/challenges/penalties">See the penalties</a>
+      </p>
     </main>
   )
 }

@@ -3,7 +3,8 @@ import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
 import { PenaltyCard, PenaltyReveal } from './Penalty'
-import { boardOf, forfeiter, formatTime, sameAs, standings } from './progress'
+import { RemoveGame } from './RemoveGame'
+import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
 const HEARTBEAT_MS = 60_000
@@ -74,7 +75,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   // Squares shown as changed before the server has answered.
   const [pending, setPending] = useState<Record<number, boolean>>({})
   const wanted = useRef(new Map<number, boolean>())
-  const [deleting, setDeleting] = useState(false)
+  const [givingUp, setGivingUp] = useState(false)
   const show = useWinShow(game)
   // Whose board is on screen, when players have different ones.
   const [viewing, setViewing] = useState<string>()
@@ -93,10 +94,11 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const standing = (p: GameDetail['game_players'][number]) => byPlayer.get(p.player_id)!
   const my = standing(me)
   const playing = game.status === 'playing'
-  const canMark = playing && forfeiter(game) !== me.player_id
+  const canMark = playing && !me.gave_up
   // With different boards, a finished game shows the winner's first.
   const shown = (!game.mirror && (game.game_players.find((p) => p.player_id === viewing) ?? winner)) || me
   const own = shown === me
+  const racing = others.filter((p) => !p.gave_up)
   const winning = new Set(winner && (game.mirror || shown === winner) ? matchStory(game).squares : [])
 
   async function toggle(position: number) {
@@ -211,8 +213,8 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
       <div className="side">
         <div className="person"><Mark mark={me.mark} /> <strong>You</strong></div>
         <p className="progress">{my.text}</p>
-        {!winner && (
-          <button className={my.met && playing ? 'primary ready' : ''} disabled={!my.met || !playing || busy} onClick={() => void act('confirm_win')}>
+        {!winner && !me.gave_up && (
+          <button className={my.met ? 'primary ready' : ''} disabled={!my.met || busy} onClick={() => void act('confirm_win')}>
             Confirm win
           </button>
         )}
@@ -232,6 +234,11 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           onSkip={(how) => void act('skip_penalty', { p_how: how })}
         />
 
+        {others.length > 0 && !game.mirror && !winner && (
+          <p className="muted small hint">
+            Small marks on your squares are challenges you share. Pick a board to see everything they've done.
+          </p>
+        )}
         {others.length > 0 && (
           <div className="minis">
             {others.map((p) => {
@@ -266,27 +273,25 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           </div>
         )}
 
-        {game.host_id === player.id && !winner && (
-          <div className="manage">
-            {deleting ? (
-              <>
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => void run(async () => {
-                    await call('delete_game', ids)
-                    location.hash = '#/'
-                  })}
-                >
-                  Delete for everyone
-                </button>{' '}
-                <button onClick={() => setDeleting(false)}>Keep it</button>
-              </>
-            ) : (
-              <button className="link" onClick={() => setDeleting(true)}>Delete game</button>
-            )}
-          </div>
-        )}
+        <div className="manage">
+          {!winner && others.length > 0 && !me.gave_up && !givingUp && (
+            <button className="link" onClick={() => setGivingUp(true)}>Give up</button>
+          )}
+          {givingUp && !me.gave_up && !winner && (
+            <>
+              <p className="small">
+                {racing.length === 1
+                  ? `${racing[0].players.username} wins the game. This can't be undone.`
+                  : "You're out, and the others play on. This can't be undone."}
+              </p>
+              <div className="row">
+                <button className="danger" disabled={busy} onClick={() => void act('give_up')}>Yes, give up</button>
+                <button onClick={() => setGivingUp(false)}>Keep playing</button>
+              </div>
+            </>
+          )}
+          <RemoveGame game={game} player={player} onDone={reload} onRemoved={() => (location.hash = winner ? '#/history' : '#/')} />
+        </div>
       </div>
     </main>
   )

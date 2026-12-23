@@ -28,9 +28,6 @@ const completeLines = (done: Set<number>) => LINES.filter((line) => line.every((
 export const reachesGoal = (mode: Mode, done: Set<number>) =>
   mode === 'full' || mode === 'most' ? done.size === 25 : completeLines(done) >= (mode === 'line' ? 1 : 3)
 
-/** Whoever got out of a penalty by forfeiting. */
-export const forfeiter = (game: GameDetail) => (game.penalty_out === 'forfeit' ? game.penalty_to : null)
-
 export type Standing = {
   done: Set<number>
   /** Challenges done, as sameAs gives them. */
@@ -50,7 +47,7 @@ export function standings(game: GameDetail, mine?: { id: string; done: Set<numbe
     if (game.free_centre) done.add(12)
     const texts = new Set(tiles.flatMap((t) => (t.text !== null && done.has(t.position) ? [sameAs(t.text)] : [])))
     const last = p.marks.reduce((a, m) => (m.created_at > a ? m.created_at : a), '')
-    return { id: p.player_id, tiles, done, texts, last }
+    return { id: p.player_id, out: p.gave_up, tiles, done, texts, last }
   })
   const all = rows.map((row) => {
     const taken = new Set(game.lockout ? rows.flatMap((o) => (o === row ? [] : [...o.texts])) : [])
@@ -59,8 +56,8 @@ export function standings(game: GameDetail, mine?: { id: string; done: Set<numbe
     )
     return { ...row, possible }
   })
-  const out = forfeiter(game)
-  const racing = all.filter((r) => r.id !== out)
+  // Someone who gave up can neither win nor hold up the others.
+  const racing = all.filter((r) => !r.out)
   // Lockout can put the goal out of everyone's reach. Then the most squares wins.
   const mostWins = game.mode === 'most'
     ? racing.length > 1
@@ -68,8 +65,8 @@ export function standings(game: GameDetail, mine?: { id: string; done: Set<numbe
 
   const byPlayer = new Map<string, Standing>()
   for (const r of all) {
-    if (r.id === out) {
-      byPlayer.set(r.id, { done: r.done, texts: r.texts, met: false, text: 'Forfeited' })
+    if (r.out) {
+      byPlayer.set(r.id, { done: r.done, texts: r.texts, met: false, text: 'Gave up' })
       continue
     }
     const leads = mostWins && racing.every((o) =>

@@ -22,7 +22,15 @@ export type Game = {
   penalties: boolean
   status: Status
   created_at: string
-  game_players: { player_id: string; mark: number; joined_at: string; players: { username: string } }[]
+  game_players: {
+    player_id: string
+    mark: number
+    joined_at: string
+    gave_up: boolean
+    /** Agreed to remove this game for everyone. */
+    wants_removed: boolean
+    players: { username: string }
+  }[]
 }
 
 export type Tile = { board: number; position: number; text: string | null }
@@ -55,7 +63,7 @@ export const MODES: Record<Mode, { name: string; goal: string }> = {
   three_lines: { name: 'Three lines', goal: 'Complete 3 different lines. Lines can share squares.' },
   full: { name: 'Full board', goal: 'Complete every square on the board.' },
   // Always with lockout: otherwise everyone could catch up, which makes it a full board.
-  most: { name: 'Most squares', goal: 'Get the most squares. You win once nobody can catch up.' },
+  most: { name: 'Most squares', goal: 'Get the most squares.' },
 }
 
 export const EXTRA_MODES = {
@@ -71,30 +79,55 @@ export const EXTRA_MODES = {
 }
 export type ExtraMode = keyof typeof EXTRA_MODES
 
+/** Started or finished with nobody else in it. */
+export const isSolo = (g: Game) => g.status !== 'waiting' && g.game_players.length === 1
+
 /** The game's settings in one line, such as "Mixed, one line, lockout". */
-export const describeGame = (g: Game) =>
-  [DECKS[g.deck].name, MODES[g.mode].name.toLowerCase(), g.lockout && 'lockout', g.mirror && 'mirror', g.penalties && 'penalties'].filter(Boolean).join(', ')
+export function describeGame(g: Game) {
+  const modes = isSolo(g) ? [] : [g.lockout && 'lockout', g.mirror && 'mirror', g.penalties && 'penalties']
+  return [DECKS[g.deck].name, MODES[g.mode].name.toLowerCase(), ...modes].filter(Boolean).join(', ')
+}
 
 export const MAX_PLAYERS = 6
 
 const GAME_FIELDS = `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
-  game_players (player_id, mark, joined_at, players (username))`
+  game_players (player_id, mark, joined_at, gave_up, wants_removed, players (username))`
 
 const byJoinTime = <T extends Game>(g: T): T => ({
   ...g,
   game_players: [...g.game_players].sort((a, b) => a.joined_at.localeCompare(b.joined_at)),
 })
 
-export async function fetchGames(): Promise<Game[]> {
-  const { data, error } = await supabase
-    .from('games')
-    .select(GAME_FIELDS)
-    .neq('status', 'finished')
-    .order('created_at', { ascending: false })
-    .limit(200)
-    .returns<Game[]>()
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** A player's unfinished games, and the recent ones they could join. */
+export async function fetchLobby(playerId: string): Promise<{ mine: Game[]; open: Game[] }> {
+  // Asked for separately, so that a busy lobby can never push out your own games.
+  const [mine, open] = await Promise.all([
+    supabase
+      .from('games')
+      .select(`${GAME_FIELDS}, mine:game_players!inner (player_id)`)
+      .neq('status', 'finished')
+      .eq('mine.player_id', playerId)
+      .order('created_at', { ascending: false })
+      .returns<Game[]>(),
+    supabase
+      .from('games')
+      .select(GAME_FIELDS)
+      .eq('status', 'waiting')
+      .gt('created_at', new Date(Date.now() - DAY_MS).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(50)
+      .returns<Game[]>(),
+  ])
+  const error = mine.error ?? open.error
   if (error) throw new Error(error.message)
-  return data.map(byJoinTime)
+  return {
+    mine: mine.data!.map(byJoinTime),
+    open: open.data!
+      .filter((g) => g.game_players.length < MAX_PLAYERS && !g.game_players.some((p) => p.player_id === playerId))
+      .map(byJoinTime),
+  }
 }
 
 export type FinishedGame = Game & { elapsed_ms: number; winner_id: string; finished_at: string }
@@ -119,18 +152,12 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
       `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
       elapsed_ms, running_since, winner_id, finished_at,
       penalty_challenge, penalty, penalty_by, penalty_to, penalty_at_ms, penalty_out, game_tiles (board, position, text),
-      game_players (player_id, mark, joined_at, players (username), marks (position, created_at))`,
+      game_players (player_id, mark, joined_at, gave_up, wants_removed, players (username), marks (position, created_at))`,
     )
     .eq('code', code)
     .returns<GameDetail[]>()
   if (error) throw new Error(error.message)
   return data[0] ? byJoinTime(data[0]) : null
-}
-
-export async function fetchPenalties(): Promise<string[]> {
-  const { data, error } = await supabase.from('penalties').select('text').eq('active', true).order('id')
-  if (error) throw new Error(error.message)
-  return data.map((p) => p.text as string)
 }
 
 /** Calls a game function. Throws an Error whose message is fit to show the player. */
@@ -149,13 +176,23 @@ export async function play(fn: string, args: Record<string, unknown>) {
 }
 
 let channelCount = 0
+const RECHECK_MS = 60_000
 
-/** Loads data and reloads it whenever any game or its players change. */
-export function useLive<T>(load: () => Promise<T>) {
+/** Tables to watch. Pass one of these, not a new array on every render. */
+export const GAME_LISTS = ['games', 'game_players']
+export const ONE_GAME = ['games', 'game_players', 'marks']
+
+/**
+ * Loads data and reloads it whenever one of the tables changes. With gameIdOf, changes to
+ * other games are ignored.
+ */
+export function useLive<T>(load: () => Promise<T>, tables: string[], gameIdOf?: (data: T) => string | undefined) {
   const [data, setData] = useState<T>()
   const [failed, setFailed] = useState(false)
   const latest = useRef(0)
   const newest = useRef<Promise<void>>(Promise.resolve())
+  const only = useRef<string>(undefined)
+  only.current = data === undefined ? undefined : gameIdOf?.(data)
 
   // Resolves once the newest data is in, even if a later reload overtakes this one.
   const reload = useCallback((): Promise<void> => {
@@ -181,11 +218,16 @@ export function useLive<T>(load: () => Promise<T>) {
       clearTimeout(timer)
       timer = setTimeout(() => void reload(), 80)
     }
-    const channel = supabase
-      .channel(`live-${++channelCount}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, soon)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_players' }, soon)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'marks' }, soon)
+    const channel = supabase.channel(`live-${++channelCount}`)
+    for (const table of tables) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
+        // A deleted row comes with only its key, which always includes the game.
+        const row = (change.eventType === 'DELETE' ? change.old : change.new) as { id?: string; game_id?: string }
+        const id = table === 'games' ? row.id : row.game_id
+        if (!only.current || !id || id === only.current) soon()
+      })
+    }
+    channel
       // Also catches up on anything missed before connecting or while disconnected.
       // Changes only start flowing at this message, which can come well after SUBSCRIBED.
       .on('system', {}, soon)
@@ -196,13 +238,16 @@ export function useLive<T>(load: () => Promise<T>) {
       if (document.visibilityState === 'visible') soon()
     }
     document.addEventListener('visibilitychange', onVisible)
+    // In case live updates fail without saying so.
+    const recheck = setInterval(onVisible, RECHECK_MS)
     return () => {
       latest.current++
+      clearInterval(recheck)
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
       void supabase.removeChannel(channel)
     }
-  }, [reload])
+  }, [reload, tables])
 
   return { data, failed, reload }
 }

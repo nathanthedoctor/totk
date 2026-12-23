@@ -61,14 +61,19 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .actions { flex: none; }
 .retired { color: var(--muted); }
-main > .list, .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); column-gap: 40px; }
-.groups { row-gap: 28px; margin-top: 16px; align-items: start; }
+main > .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); column-gap: 40px; }
+/* Columns, so that groups of different lengths leave no holes. */
+.groups { columns: 380px; column-gap: 40px; margin-top: 16px; }
+.groups > div { break-inside: avoid; padding-bottom: 28px; }
+.sure { color: var(--error); }
+.waiting .by { display: block; }
+.waiting li:last-child { border-bottom: 0; }
 
 /* Shared pieces */
-a { color: inherit; }
+a { color: inherit; border-radius: 4px; }
 .small { font-size: 0.875rem; }
 .grow { flex: 1; min-width: 0; }
-.narrow { max-width: 640px; }
+.narrow > * { max-width: 600px; }
 .button {
   display: inline-block; padding: 8px 16px; border: 1px solid var(--line); border-radius: 6px;
   text-decoration: none;
@@ -150,16 +155,19 @@ form > .row { margin-top: 28px; }
 
 /* Board: deliberately plain. Players' marks are the only strong colours. */
 .play {
-  max-width: 1160px; display: grid; gap: 16px 32px; align-items: start;
+  max-width: var(--play); display: grid; gap: 16px 32px; align-items: start;
   grid-template-columns: minmax(0, 1fr) 260px;
   grid-template-areas: 'board top' 'board side';
   grid-template-rows: auto 1fr;
   padding-top: 12px;
 }
+/* As wide as the board can get plus the side panel, so the top bar lines up with both. */
+:root { --board: max(520px, calc(100dvh - 100px)); --play: min(1160px, calc(var(--board) + 332px)); }
+.topbar:has(+ .play) { max-width: var(--play); }
 .play .top { grid-area: top; }
 .play .side { grid-area: side; }
 .board {
-  grid-area: board; justify-self: center; width: 100%; max-width: max(520px, calc(100dvh - 100px));
+  grid-area: board; justify-self: center; width: 100%; max-width: var(--board);
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
 }
@@ -190,14 +198,18 @@ form > .row { margin-top: 28px; }
 .side > .primary { width: 100%; }
 .side .progress { margin-top: 4px; }
 .minis { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 28px; }
-.mini { width: 112px; }
-button.mini { width: 130px; padding: 8px; text-align: left; }
+.mini { width: 150px; }
+button.mini { width: 168px; padding: 8px; text-align: left; }
 button.mini[aria-pressed='true'] { border-color: var(--glow); }
 .mini .person { gap: 6px; }
 .mini .person span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 6px 0 4px; }
 .cells i { aspect-ratio: 1; border-radius: 2px; background: var(--line); }
+.hint { margin-top: 28px; }
+.hint + .minis { margin-top: 12px; }
 .manage { margin-top: 28px; }
+.manage > .link, .remove > .link { margin-left: -6px; }
+.clear { margin-top: 16px; }
 @media (max-width: 760px) {
   .play {
     grid-template-columns: minmax(0, 1fr); grid-template-areas: 'top' 'board' 'side';
@@ -240,7 +252,7 @@ button.mini[aria-pressed='true'] { border-color: var(--glow); }
 }
 .stage { position: relative; width: min(100%, 600px, calc(100dvh - 240px)); padding: 124px 0 0; perspective: 1100px; }
 .show-clock {
-  position: absolute; top: 88px; left: 0; right: 0; text-align: center;
+  position: absolute; top: 34px; left: 0; right: 0; text-align: center;
   font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted);
 }
 .show-board { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; transform-style: preserve-3d; }
@@ -286,6 +298,8 @@ button.mini[aria-pressed='true'] { border-color: var(--glow); }
   .link { font-size: 0.9375rem; }
   .entry .ring { width: 132px; height: 132px; }
   .entry h1 { font-size: 2.25rem; margin-top: 12px; }
+  .history .remove { margin-bottom: 8px; }
+  .history .remove button:not(.link) { padding-inline: 10px; font-size: 0.875rem; }
   .games:not(.history) li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
   .games:not(.history) .marks { grid-area: 2 / 1; }
   .games:not(.history) .button { grid-area: 1 / 2 / 3 / 3; align-self: center; }

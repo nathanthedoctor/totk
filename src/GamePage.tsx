@@ -2,14 +2,15 @@ import { useCallback, useState } from 'react'
 import { Loading, Mark, MARKS, Ring } from './art'
 import { Board } from './Board'
 import {
-  call, DECKS, EXTRA_MODES, fetchGame, MAX_PLAYERS, MODES, useAction, useLive, type Game, type Player,
+  call, DECKS, EXTRA_MODES, fetchGame, MAX_PLAYERS, MODES, ONE_GAME, useAction, useLive, type Game, type GameDetail, type Player,
 } from './games'
 
+const gameId = (g: GameDetail | null) => g?.id
 const canShare = typeof navigator !== 'undefined' && 'share' in navigator
 
 export function GamePage({ code, player }: { code: string; player: Player }) {
   const load = useCallback(() => fetchGame(code), [code])
-  const { data: game, failed, reload } = useLive(load)
+  const { data: game, failed, reload } = useLive(load, ONE_GAME, gameId)
 
   if (game === undefined) {
     return (
@@ -25,7 +26,7 @@ export function GamePage({ code, player }: { code: string; player: Player }) {
     )
   }
   if (game === null) {
-    return <Notice title="This game is gone" text="The host cancelled it, or the link is wrong." />
+    return <Notice title="This game is gone" text="It was cancelled or removed, or the link is wrong." />
   }
   if (game.status === 'waiting') return <WaitingRoom game={game} player={player} reload={reload} />
   if (!game.game_players.some((p) => p.player_id === player.id)) {
@@ -106,7 +107,7 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
               <li key={p.player_id}>
                 <span className="person"><Mark mark={p.mark} /> {p.players.username}</span>
                 <span className="muted small">
-                  {[p.player_id === game.host_id && 'Host', p.player_id === player.id && 'You'].filter(Boolean).join(', ')}
+                  {[p.player_id === game.host_id && 'Host', p.player_id === player.id && 'You'].filter(Boolean).join(', ').replace(', You', ', you')}
                 </span>
               </li>
             ))}
@@ -144,12 +145,12 @@ function WaitingRoom({ game, player, reload }: { game: Game; player: Player; rel
             <dt>Boards</dt><dd>{game.mirror ? 'Everyone has the same board' : 'Everyone gets a different board'}</dd>
             {game.lockout && <><dt>Lockout</dt><dd>{EXTRA_MODES.lockout.about}</dd></>}
             {game.penalties && (
-              <><dt>Penalties</dt><dd>{EXTRA_MODES.penalties.about} <a href="#/rules">See them all</a></dd></>
+              <><dt>Penalties</dt><dd>{EXTRA_MODES.penalties.about} <a href="#/challenges/penalties">See them all</a></dd></>
             )}
           </dl>
           <h3>Invite link</h3>
           <div className="row">
-            <input readOnly aria-label="Invite link" value={location.href} onFocus={(e) => e.target.select()} />
+            <input readOnly aria-label="Invite link" value={location.href.replace(/^https?:\/\//, '')} onFocus={(e) => e.target.select()} />
             {canShare && <button className="share" onClick={() => void share()}>Share</button>}
             <button onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
           </div>
