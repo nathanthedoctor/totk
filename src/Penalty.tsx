@@ -6,6 +6,11 @@ import { formatTime } from './progress'
 export const nameOf = (game: GameDetail, id: string | null) =>
   game.game_players.find((p) => p.player_id === id)?.players.username ?? 'Someone'
 
+/** Has a penalty they have not completed yet. */
+export const isPenalized = (game: GameDetail, id: string) =>
+  game.status !== 'finished' && game.penalty_cards.some((c) => c.given_to === id && !c.done) &&
+  !game.game_players.find((p) => p.player_id === id)?.gave_up
+
 /** Penalties you got, then the one you can give, then everyone else's. */
 export function Penalties(props: {
   game: GameDetail

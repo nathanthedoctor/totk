@@ -145,7 +145,10 @@ frontend code or in this repo, because the repo is public.
   The punished player presses "I completed it". There is no paying or forfeiting (changed 2027-01-01).
   The list is a tab on the Challenges page, edited the same way.
   A full-screen animation reveals it (`src/PenaltyShow.tsx`): gloom takes the punished player's mark,
-  and everyone else sees the giver's mark strike it.
+  and everyone else sees the giver's mark strike it. Until they complete it, their mini board is red
+  and says "Doing a penalty".
+- When an opponent finishes a square or completes a penalty, a short notice at the top says so
+  (`src/News.tsx`).
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
 - Ways to win: one line, three lines, full board, or most squares, which always has Lockout on.
 - Lockout blocks a challenge, matched by its text, on every other board. When it leaves nobody able

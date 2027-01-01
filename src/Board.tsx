@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
-import { Penalties } from './Penalty'
+import { News } from './News'
+import { isPenalized, Penalties } from './Penalty'
 import { PenaltyShows } from './PenaltyShow'
 import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
@@ -138,6 +139,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   return (
     <main className="play">
       {show.showing && winner && <WinShow game={game} player={player} onClose={show.close} />}
+      <News game={game} player={player} />
       <PenaltyShows game={game} player={player} />
       <div className="top">
         <Clock game={game} offset={offset} />
@@ -244,6 +246,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           <div className="minis">
             {others.map((p) => {
               const { done, text: status } = standing(p)
+              const penalized = isPenalized(game, p.player_id)
               const content = (
                 <>
                   <div className="person">
@@ -257,6 +260,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
                       <i key={t.position} style={done.has(t.position) ? { background: MARKS[p.mark].colour } : undefined} />
                     ))}
                   </div>
+                  {penalized && <p className="penalized small">Doing a penalty</p>}
                   <p className="muted small">{status}</p>
                   <span className="open small">{shown === p ? 'Back to yours' : 'View board'}</span>
                 </>
@@ -264,9 +268,9 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
               return (
                 <button
                   key={p.player_id}
-                  className="mini"
+                  className={`mini ${penalized ? 'is-penalized' : ''}`}
                   aria-pressed={shown === p}
-                  aria-label={`See ${p.players.username}'s board. ${status}`}
+                  aria-label={`See ${p.players.username}'s board. ${penalized ? 'Doing a penalty. ' : ''}${status}`}
                   onClick={() => {
                     setViewing(shown === p ? me.player_id : p.player_id)
                     scrollTo({ top: 0 }) // On phones the board is above these.
