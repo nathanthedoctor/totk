@@ -236,14 +236,6 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         )}
         {(markError || error) && <p className="error" role="alert">{markError || error}</p>}
 
-        <Penalties
-          game={game}
-          player={player}
-          busy={busy}
-          onGive={(to) => void act('give_penalty', { p_to: to })}
-          onDone={(from) => void act('finish_penalty', { p_from: from })}
-        />
-
         {others.length > 0 && !game.mirror && !over && (
           <p className="muted small hint">
             Small marks on your squares are challenges you share.
@@ -290,6 +282,14 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
             })}
           </div>
         )}
+
+        <Penalties
+          game={game}
+          player={player}
+          busy={busy}
+          onGive={(to) => void act('give_penalty', { p_to: to })}
+          onDone={(from) => void act('finish_penalty', { p_from: from })}
+        />
 
         <div className="manage">
           {!over && !me.gave_up && !givingUp && !cancelling && (
