@@ -3,7 +3,7 @@ import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
 import { News } from './News'
-import { isPenalized, Penalties } from './Penalty'
+import { openPenalties, Penalties } from './Penalty'
 import { PenaltyShows } from './PenaltyShow'
 import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
@@ -253,7 +253,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
           <div className="minis">
             {others.map((p) => {
               const { done, text: status } = standing(p)
-              const penalized = isPenalized(game, p.player_id)
+              const penalties = openPenalties(game, p.player_id)
               const content = (
                 <>
                   <div className="person">
@@ -267,17 +267,18 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
                       <i key={t.position} style={done.has(t.position) ? { background: MARKS[p.mark].colour } : undefined} />
                     ))}
                   </div>
-                  {penalized && <p className="penalized small">Doing a penalty</p>}
-                  <p className="muted small">{status}</p>
+                  {penalties.length > 0 && <p className="penalized small">Doing a penalty</p>}
+                  {penalties.map((c) => <p key={c.player_id} className="small">{c.penalty}</p>)}
+                  {p.gave_up && <p className="muted small">Gave up</p>}
                   <span className="open small">{shown === p ? 'Back to yours' : 'View board'}</span>
                 </>
               )
               return (
                 <button
                   key={p.player_id}
-                  className={`mini ${penalized ? 'is-penalized' : ''}`}
+                  className={`mini ${penalties.length ? 'is-penalized' : ''}`}
                   aria-pressed={shown === p}
-                  aria-label={`See ${p.players.username}'s board. ${penalized ? 'Doing a penalty. ' : ''}${status}`}
+                  aria-label={`See ${p.players.username}'s board. ${penalties.map((c) => `Doing a penalty: ${c.penalty} `).join('')}${status}`}
                   onClick={() => {
                     setViewing(shown === p ? me.player_id : p.player_id)
                     scrollTo({ top: 0 }) // On phones the board is above these.

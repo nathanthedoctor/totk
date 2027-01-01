@@ -89,7 +89,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
   your symbol. The text stays readable on top.
 - **Opponents, same tile**: a small badge in the corner with their colour and symbol.
 - **Opponents, overall**: a mini 5x5 board per opponent at the side (below the board on phones),
-  with a status such as "1 square from a line". Clicking one shows that board full size, in every mode.
+  with no count of squares: it's visual noise next to the board itself. Clicking one shows that board full size, in every mode.
 - Every player has a colour AND a symbol, so it never depends on colour alone.
 - Everyone sees themselves as the prominent one, on their own screen.
 
@@ -146,7 +146,7 @@ frontend code or in this repo, because the repo is public.
   The list is a tab on the Challenges page, edited the same way.
   A full-screen animation reveals it (`src/PenaltyShow.tsx`): gloom takes the punished player's mark,
   and everyone else sees the giver's mark strike it. Until they complete it, their mini board is red
-  and says "Doing a penalty".
+  and says what the penalty is.
 - When an opponent finishes a square or completes a penalty, a short notice at the top says so
   (`src/News.tsx`).
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.

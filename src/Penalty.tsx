@@ -6,12 +6,13 @@ import { formatTime } from './progress'
 export const nameOf = (game: GameDetail, id: string | null) =>
   game.game_players.find((p) => p.player_id === id)?.players.username ?? 'Someone'
 
-/** Has a penalty they have not completed yet. */
-export const isPenalized = (game: GameDetail, id: string) =>
-  game.status !== 'finished' && game.penalty_cards.some((c) => c.given_to === id && !c.done) &&
-  !game.game_players.find((p) => p.player_id === id)?.gave_up
+/** Penalties a player got and has not completed yet. */
+export const openPenalties = (game: GameDetail, id: string) =>
+  game.status === 'finished' || game.game_players.find((p) => p.player_id === id)?.gave_up
+    ? []
+    : game.penalty_cards.filter((c) => c.given_to === id && !c.done)
 
-/** Penalties you got, then the one you can give, then everyone else's. */
+/** Penalties you got, then the one you can give. Opponents' penalties show on their mini boards. */
 export function Penalties(props: {
   game: GameDetail
   player: Player
@@ -20,37 +21,26 @@ export function Penalties(props: {
   onDone: (from: string) => void
 }) {
   const { game, player, busy, onGive, onDone } = props
-  const given = game.penalty_cards
-    .filter((c) => c.given_to !== null)
+  const open = openPenalties(game, player.id)
+  const got = game.penalty_cards
+    .filter((c) => c.given_to === player.id)
     .sort((a, b) => a.given_at_ms! - b.given_at_ms!)
   const toGive = game.penalty_cards.find((c) => c.player_id === player.id && c.given_to === null)
-  const show = (c: PenaltyCard) => (
-    <Given key={c.player_id} card={c} game={game} player={player} busy={busy} onDone={() => onDone(c.player_id)} />
-  )
   return (
     <>
-      {given.filter((c) => c.given_to === player.id).map(show)}
+      {got.map((c) => (
+        <section key={c.player_id} className={`panel penalty ${open.includes(c) ? 'mine' : ''}`}>
+          <h2>Your penalty</h2>
+          <p>{c.penalty}</p>
+          <p className="muted small">From {nameOf(game, c.player_id)} at {formatTime(c.given_at_ms ?? 0)}</p>
+          {c.done && <p className="done small">Completed</p>}
+          {open.includes(c) && (
+            <button className="primary" disabled={busy} onClick={() => onDone(c.player_id)}>I completed it</button>
+          )}
+        </section>
+      ))}
       {toGive && game.status !== 'finished' && <ToGive card={toGive} game={game} player={player} busy={busy} onGive={onGive} />}
-      {given.filter((c) => c.given_to !== player.id).map(show)}
     </>
-  )
-}
-
-function Given(props: { card: PenaltyCard; game: GameDetail; player: Player; busy: boolean; onDone: () => void }) {
-  const { card, game, player, busy, onDone } = props
-  const mine = card.given_to === player.id
-  const open = !card.done && game.status !== 'finished' && !game.game_players.find((p) => p.player_id === card.given_to)?.gave_up
-  return (
-    <section className={`panel penalty ${mine && open ? 'mine' : ''}`}>
-      <h2>{mine ? 'Your penalty' : `${nameOf(game, card.given_to)}'s penalty`}</h2>
-      <p>{card.penalty}</p>
-      <p className="muted small">
-        From {card.player_id === player.id ? 'you' : nameOf(game, card.player_id)} at {formatTime(card.given_at_ms ?? 0)}
-      </p>
-      {card.done && <p className="done small">Completed</p>}
-      {open && !mine && <p className="muted small">Not completed yet</p>}
-      {open && mine && <button className="primary" disabled={busy} onClick={onDone}>I completed it</button>}
-    </section>
   )
 }
 
