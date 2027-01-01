@@ -89,7 +89,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
   your symbol. The text stays readable on top.
 - **Opponents, same tile**: a small badge in the corner with their colour and symbol.
 - **Opponents, overall**: a mini 5x5 board per opponent at the side (below the board on phones),
-  with a status such as "1 square from a line".
+  with a status such as "1 square from a line". Clicking one shows that board full size, in every mode.
 - Every player has a colour AND a symbol, so it never depends on colour alone.
 - Everyone sees themselves as the prominent one, on their own screen.
 
@@ -140,6 +140,8 @@ frontend code or in this repo, because the repo is public.
   picks an opponent, who gets a random penalty from the `penalties` table. It stays secret until
   then, the clock keeps running, and it is on the honour system. One per game.
   The list is a tab on the Challenges page, edited the same way.
+  A full-screen animation reveals it (`src/PenaltyShow.tsx`): gloom takes the punished player's mark,
+  and everyone else sees the giver's mark strike it.
   The only ways out are paying the giver $5 (settled outside the app) or forfeiting.
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
 - Ways to win: one line, three lines, full board, or most squares, which always has Lockout on.

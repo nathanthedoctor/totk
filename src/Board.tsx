@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
-import { PenaltyCard, PenaltyReveal } from './Penalty'
+import { PenaltyCard } from './Penalty'
+import { PenaltyShow } from './PenaltyShow'
 import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
@@ -76,7 +77,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const wanted = useRef(new Map<number, boolean>())
   const [givingUp, setGivingUp] = useState(false)
   const show = useWinShow(game)
-  // Whose board is on screen, when players have different ones.
+  // Whose board is on screen, if not your own.
   const [viewing, setViewing] = useState<string>()
   useEffect(() => setViewing(undefined), [game.winner_id])
 
@@ -96,7 +97,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const playing = game.status === 'playing'
   const canMark = playing && !me.gave_up
   // With different boards, a finished game shows the winner's first.
-  const shown = (!game.mirror && (game.game_players.find((p) => p.player_id === viewing) ?? winner)) || me
+  const shown = game.game_players.find((p) => p.player_id === viewing) ?? (game.mirror ? me : winner ?? me)
   const own = shown === me
   const racing = others.filter((p) => !p.gave_up)
   const winning = new Set(winner && (game.mirror || shown === winner) ? matchStory(game).squares : [])
@@ -137,7 +138,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   return (
     <main className="play">
       {show.showing && winner && <WinShow game={game} player={player} onClose={show.close} />}
-      <PenaltyReveal game={game} player={player} />
+      <PenaltyShow game={game} player={player} />
       <div className="top">
         <Clock game={game} offset={offset} />
         {over ? (
@@ -236,7 +237,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
 
         {others.length > 0 && !game.mirror && !over && (
           <p className="muted small hint">
-            Small marks on your squares are challenges you share. Pick a board to see everything they've done.
+            Small marks on your squares are challenges you share.
           </p>
         )}
         {others.length > 0 && (
@@ -245,16 +246,21 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
               const { done, text: status } = standing(p)
               const content = (
                 <>
-                  <div className="person"><Mark mark={p.mark} size={18} /> <span>{p.players.username}</span></div>
+                  <div className="person">
+                    <Mark mark={p.mark} size={18} /> <span>{p.players.username}</span>
+                    <svg className="expand" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                      <path d="M8.5 1H13v4.5M13 1 8 6M5.5 13H1V8.5M1 13l5-5" />
+                    </svg>
+                  </div>
                   <div className="cells" role="img" aria-label={`${p.players.username}'s board: ${status}`}>
                     {boardOf(game, p).map((t) => (
                       <i key={t.position} style={done.has(t.position) ? { background: MARKS[p.mark].colour } : undefined} />
                     ))}
                   </div>
                   <p className="muted small">{status}</p>
+                  <span className="open small">{shown === p ? 'Back to yours' : 'View board'}</span>
                 </>
               )
-              if (game.mirror) return <div key={p.player_id} className="mini">{content}</div>
               return (
                 <button
                   key={p.player_id}

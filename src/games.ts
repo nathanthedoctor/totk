@@ -54,7 +54,7 @@ export type GameDetail = Omit<Game, 'game_players'> & {
 export const DECKS: Record<GameDeck, { name: string; about: string }> = {
   standard: { name: 'Standard', about: 'Exploring, cooking, shrines and a bit of fighting.' },
   combat: { name: 'Combat', about: 'Nearly all fighting. Harder.' },
-  mixed: { name: 'Mixed', about: 'Half Standard, half Combat, with no repeats.' },
+  mixed: { name: 'Mixed', about: 'Half Standard, half Combat.' },
 }
 
 export const MODES: Record<Mode, { name: string; goal: string }> = {
