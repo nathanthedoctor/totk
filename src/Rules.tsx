@@ -36,8 +36,10 @@ export function Rules() {
       </ul>
       <h2>Penalties</h2>
       <p>
-        In Penalties mode, you find out which one it is when someone earns it. The clock keeps running
-        while you do it. If you won't, pay the opponent who gave it to you $5, or forfeit.{' '}
+        In Penalties mode, everyone gets their own extra challenge and a penalty to go with it, even in
+        Mirror. Only you can see yours. Do your challenge to give an opponent your penalty. They find
+        out what it is when they get it. The clock keeps running while they do it, and they press
+        "I completed it" when they finish.{' '}
         <a href="#/challenges/penalties">See the penalties</a>
       </p>
     </main>

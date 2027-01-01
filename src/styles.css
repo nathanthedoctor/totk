@@ -317,6 +317,8 @@ form > .row { margin-top: 28px; }
 .penalty { margin: 24px 0 0; }
 .penalty h2 { margin: 0; font-size: 0.875rem; color: var(--muted); }
 .penalty p { margin: 6px 0 0; }
+.penalty h2.next { margin-top: 14px; }
+.penalty .done { color: var(--glow); }
 .penalty > button { margin-top: 12px; }
 .penalty.mine { outline: 2px solid var(--error); }
 

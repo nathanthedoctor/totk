@@ -109,6 +109,7 @@ Avoid a big red X: an X reads as "failed", and it hides the challenge text.
 - `game_players`: colour, symbol
 - `game_tiles`: board (0 when mirrored, otherwise the player's mark), position and a copy of the challenge text, so later edits never alter a live board
 - `marks`: player, tile, time
+- `penalty_cards`: each player's penalty challenge and penalty, secret until given
 - `messages`: chat, deleted an hour after the game ends
 
 The browser can read tables but writes only through Postgres functions.
@@ -136,13 +137,15 @@ frontend code or in this repo, because the repo is public.
 
 - Modes are checkboxes on the new game form: Lockout, Mirror and Penalties. No free squares (some early
   games had one, so the board can still show it).
-- Penalties adds one challenge that is on nobody's board. The first to do it fills no square but
-  picks an opponent, who gets a random penalty from the `penalties` table. It stays secret until
-  then, the clock keeps running, and it is on the honour system. One per game.
+- Penalties deals each player a card (`penalty_cards`): a challenge that is on nobody's board and a
+  random penalty. No two players get the same ones, and Mirror does not change that. Only its owner can
+  read a card until they do the challenge (it fills no square) and pick an opponent to get the penalty.
+  Row level security enforces this, so it can't be peeked at. One card per player per game, so
+  both sides can be punished. The clock keeps running, and it is on the honour system.
+  The punished player presses "I completed it". There is no paying or forfeiting (changed 2027-01-01).
   The list is a tab on the Challenges page, edited the same way.
   A full-screen animation reveals it (`src/PenaltyShow.tsx`): gloom takes the punished player's mark,
   and everyone else sees the giver's mark strike it.
-  The only ways out are paying the giver $5 (settled outside the app) or forfeiting.
 - Mirror gives everyone the same 25 challenges. Without it, each player gets their own draw.
 - Ways to win: one line, three lines, full board, or most squares, which always has Lockout on.
 - Lockout blocks a challenge, matched by its text, on every other board. When it leaves nobody able

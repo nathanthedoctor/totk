@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { MARKS } from './art'
-import type { GameDetail, Player } from './games'
+import type { GameDetail, PenaltyCard, Player } from './games'
 import { nameOf } from './Penalty'
 
 /** When the first word of the penalty appears. Matches the scenes in styles.css. */
@@ -20,37 +20,50 @@ const ARMS = Array.from({ length: 13 }, (_, i) => {
   }
 })
 
-/**
- * Plays a new penalty full screen, once per device. Whoever got it sees gloom take their
- * mark. Everyone else sees the giver's mark strike it.
- */
-export function PenaltyShow({ game, player }: { game: GameDetail; player: Player }) {
-  const [showing, setShowing] = useState(false)
-  const [ended, setEnded] = useState(false)
-  const [skipped, setSkipped] = useState(false)
-  const button = useRef<HTMLButtonElement>(null)
-  const live = game.penalty !== null && !game.penalty_out && game.status !== 'finished'
-  const mine = game.penalty_to === player.id
-  const scene = mine ? 'gloom' : 'strike'
-  const words = game.penalty?.split(' ') ?? []
-  const length = WORDS_AT_MS[scene] + words.length * WORD_MS + 300
+/** Plays each new penalty once per device, one at a time. */
+export function PenaltyShows({ game, player }: { game: GameDetail; player: Player }) {
+  // Whose card is on screen.
+  const [showing, setShowing] = useState<string>()
+  const over = game.status === 'finished'
+  const keyOf = (from: string) => `totk-bingo-penalty-${game.id}-${from}`
+  const next = over ? undefined : game.penalty_cards.find(
+    (c) => c.given_to !== null && !c.done && !localStorage.getItem(keyOf(c.player_id)),
+  )?.player_id
 
   useEffect(() => {
-    if (!live) return setShowing(false)
-    const key = `totk-bingo-penalty-${game.id}`
+    if (!next || showing) return
     // Waits for someone who is in another tab, so that they don't miss it.
     const start = () => {
-      if (document.hidden || localStorage.getItem(key)) return
-      localStorage.setItem(key, '1')
-      setShowing(true)
+      if (document.hidden) return
+      localStorage.setItem(keyOf(next), '1')
+      setShowing(next)
     }
     start()
     document.addEventListener('visibilitychange', start)
     return () => document.removeEventListener('visibilitychange', start)
-  }, [game.id, live])
+  }, [next, showing])
+
+  const card = over ? undefined : game.penalty_cards.find((c) => c.player_id === showing)
+  return card
+    ? <PenaltyShow key={card.player_id} card={card} game={game} player={player} onClose={() => setShowing(undefined)} />
+    : null
+}
+
+/**
+ * One penalty, full screen. Whoever got it sees gloom take their mark. Everyone else sees
+ * the giver's mark strike it.
+ */
+function PenaltyShow(props: { card: PenaltyCard; game: GameDetail; player: Player; onClose: () => void }) {
+  const { card, game, player, onClose } = props
+  const [ended, setEnded] = useState(false)
+  const [skipped, setSkipped] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const mine = card.given_to === player.id
+  const scene = mine ? 'gloom' : 'strike'
+  const words = card.penalty.split(' ')
+  const length = WORDS_AT_MS[scene] + words.length * WORD_MS + 300
 
   useEffect(() => {
-    if (!showing) return
     button.current?.focus()
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const timer = setTimeout(() => setEnded(true), still ? 0 : length)
@@ -59,16 +72,15 @@ export function PenaltyShow({ game, player }: { game: GameDetail; player: Player
       document.body.style.overflow = ''
       clearTimeout(timer)
     }
-  }, [showing, length])
+  }, [length])
 
   // The first press only skips the animation, so that nobody misses the penalty itself.
   const next = () => {
-    if (ended) return setShowing(false)
+    if (ended) return onClose()
     setSkipped(true)
     setEnded(true)
   }
   useEffect(() => {
-    if (!showing) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') next()
     }
@@ -76,14 +88,13 @@ export function PenaltyShow({ game, player }: { game: GameDetail; player: Player
     return () => removeEventListener('keydown', onKey)
   })
 
-  if (!showing) return null
   const markOf = (id: string | null) => MARKS[game.game_players.find((p) => p.player_id === id)?.mark ?? 0]
-  const victim = markOf(game.penalty_to)
-  const giver = markOf(game.penalty_by)
-  const byMe = game.penalty_by === player.id
+  const victim = markOf(card.given_to)
+  const giver = markOf(card.player_id)
+  const byMe = card.player_id === player.id
   const title = mine
     ? 'You got a penalty!'
-    : byMe ? `You hit ${nameOf(game, game.penalty_to)} with a penalty!` : `${nameOf(game, game.penalty_to)} got a penalty!`
+    : byMe ? `You hit ${nameOf(game, card.given_to)} with a penalty!` : `${nameOf(game, card.given_to)} got a penalty!`
   return (
     <div
       className={`show penalty-show ${scene} ${skipped ? 'skipped' : ''}`}
@@ -122,9 +133,9 @@ export function PenaltyShow({ game, player }: { game: GameDetail; player: Player
           ))}
         </p>
         <div className="after" style={{ animationDelay: `${length - 300}ms` }}>
-          {mine && <p>Not doing it? Pay $5 or forfeit from the panel by your board.</p>}
+          {mine && <p>When you finish, press “I completed it” by your board.</p>}
           <p className="muted">
-            {byMe ? 'You' : nameOf(game, game.penalty_by)} did the penalty challenge: {game.penalty_challenge}
+            {byMe ? 'You' : nameOf(game, card.player_id)} did the penalty challenge: {card.challenge}
           </p>
         </div>
       </div>

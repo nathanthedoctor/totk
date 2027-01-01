@@ -19,7 +19,7 @@ export type Game = {
   lockout: boolean
   /** Everyone has the same board. */
   mirror: boolean
-  /** One extra challenge gives an opponent a real-world penalty. */
+  /** Each player has an extra challenge that gives an opponent a real-world penalty. */
   penalties: boolean
   status: Status
   created_at: string
@@ -34,20 +34,27 @@ export type Game = {
 
 export type Tile = { board: number; position: number; text: string | null }
 
+/** A challenge of one player's own, and the penalty they can give for doing it. */
+export type PenaltyCard = {
+  /** Who gives it. */
+  player_id: string
+  challenge: string
+  penalty: string
+  /** Null until they do the challenge. */
+  given_to: string | null
+  given_at_ms: number | null
+  /** The punished player says they did it. */
+  done: boolean
+}
+
 export type GameDetail = Omit<Game, 'game_players'> & {
   elapsed_ms: number
   running_since: string | null
   /** Null while unfinished, and when someone gave up a solo game. */
   winner_id: string | null
   finished_at: string | null
-  penalty_challenge: string | null
-  /** Null until someone does the penalty challenge. */
-  penalty: string | null
-  penalty_by: string | null
-  penalty_to: string | null
-  penalty_at_ms: number | null
-  /** How the punished player got out of it, if they did. */
-  penalty_out: 'paid' | 'forfeit' | null
+  /** Cards not given yet are secret, so only your own is ever among them. */
+  penalty_cards: PenaltyCard[]
   game_players: (Game['game_players'][number] & { marks: { position: number; created_at: string }[] })[]
   game_tiles: Tile[]
 }
@@ -74,7 +81,7 @@ export const EXTRA_MODES = {
   mirror: { name: 'Mirror', about: 'Everyone gets the same board. Otherwise each player gets a different one.' },
   penalties: {
     name: 'Penalties',
-    about: 'One extra challenge fills no square, but the first to do it gives an opponent a random real-world penalty. Needs 2 or more players.',
+    about: 'Everyone gets a different extra challenge and a different real-world penalty, and only you can see yours. Do the challenge to give an opponent the penalty. Needs 2 or more players.',
   },
 }
 export type ExtraMode = keyof typeof EXTRA_MODES
@@ -151,7 +158,8 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
     .select(
       `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
       elapsed_ms, running_since, winner_id, finished_at,
-      penalty_challenge, penalty, penalty_by, penalty_to, penalty_at_ms, penalty_out, game_tiles (board, position, text),
+      game_tiles (board, position, text),
+      penalty_cards (player_id, challenge, penalty, given_to, given_at_ms, done),
       game_players (player_id, mark, joined_at, gave_up, players (username), marks (position, created_at))`,
     )
     .eq('code', code)
@@ -195,7 +203,7 @@ const RECHECK_MS = 60_000
 
 /** Tables to watch. Pass one of these, not a new array on every render. */
 export const GAME_LISTS = ['games', 'game_players']
-export const ONE_GAME = ['games', 'game_players', 'marks']
+export const ONE_GAME = ['games', 'game_players', 'marks', 'penalty_cards']
 
 /**
  * Loads data and reloads it whenever one of the tables changes. With gameIdOf, changes to

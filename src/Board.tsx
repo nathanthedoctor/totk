@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Mark, MARKS } from './art'
 import { matchStory } from './celebrate'
 import { call, MODES, play, useAction, type GameDetail, type Player } from './games'
-import { PenaltyCard } from './Penalty'
-import { PenaltyShow } from './PenaltyShow'
+import { Penalties } from './Penalty'
+import { PenaltyShows } from './PenaltyShow'
 import { boardOf, formatTime, sameAs, standings } from './progress'
 import { WinShow } from './WinShow'
 
@@ -138,7 +138,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   return (
     <main className="play">
       {show.showing && winner && <WinShow game={game} player={player} onClose={show.close} />}
-      <PenaltyShow game={game} player={player} />
+      <PenaltyShows game={game} player={player} />
       <div className="top">
         <Clock game={game} offset={offset} />
         {over ? (
@@ -227,12 +227,12 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         )}
         {(markError || error) && <p className="error" role="alert">{markError || error}</p>}
 
-        <PenaltyCard
+        <Penalties
           game={game}
           player={player}
           busy={busy}
           onGive={(to) => void act('give_penalty', { p_to: to })}
-          onSkip={(how) => void act('skip_penalty', { p_how: how })}
+          onDone={(from) => void act('finish_penalty', { p_from: from })}
         />
 
         {others.length > 0 && !game.mirror && !over && (

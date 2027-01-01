@@ -155,7 +155,7 @@ export function Challenges({ list, player }: { list?: string; player: Player | n
 
       {deck === 'penalties' && (
         <p className="muted">
-          In Penalties mode, the first to do the penalty challenge gives an opponent one of these at random.
+          In Penalties mode, everyone secretly gets one of these at random, to give to an opponent by doing their penalty challenge.
         </p>
       )}
 
