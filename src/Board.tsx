@@ -77,6 +77,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
   const [pending, setPending] = useState<Record<number, boolean>>({})
   const wanted = useRef(new Map<number, boolean>())
   const [givingUp, setGivingUp] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const show = useWinShow(game)
   // Whose board is on screen, if not your own.
   const [viewing, setViewing] = useState<string>()
@@ -134,6 +135,12 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
       } finally {
         await reload()
       }
+    })
+
+  const cancel = () =>
+    run(async () => {
+      await play('cancel_game', ids)
+      location.hash = '#/'
     })
 
   return (
@@ -284,7 +291,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
         )}
 
         <div className="manage">
-          {!over && !me.gave_up && !givingUp && (
+          {!over && !me.gave_up && !givingUp && !cancelling && (
             <button className="link" onClick={() => setGivingUp(true)}>Give up</button>
           )}
           {givingUp && !me.gave_up && !over && (
@@ -299,6 +306,21 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
               <div className="row">
                 <button className="danger" disabled={busy} onClick={() => void act('give_up')}>Yes, give up</button>
                 <button onClick={() => setGivingUp(false)}>Keep playing</button>
+              </div>
+            </>
+          )}
+          {!over && game.host_id === player.id && !givingUp && !cancelling && (
+            <button className="link" onClick={() => setCancelling(true)}>Cancel game</button>
+          )}
+          {cancelling && !over && (
+            <>
+              <p className="small">
+                The game ends{others.length > 0 && ' for everyone'} and is deleted. Nobody wins, and it won't be in
+                {others.length > 0 ? " anyone's" : ' your'} history. This can't be undone.
+              </p>
+              <div className="row">
+                <button className="danger" disabled={busy} onClick={() => void cancel()}>Yes, cancel game</button>
+                <button onClick={() => setCancelling(false)}>Keep playing</button>
               </div>
             </>
           )}

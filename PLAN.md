@@ -166,7 +166,9 @@ frontend code or in this repo, because the repo is public.
 - Changes to the challenge and penalty lists: one signed-in player with the password suggests, a
   different one approves (`list_changes`). A deck can't shrink below what a board needs.
 - Anyone can give up. The last player left wins.
-- Only finished solo games can be removed, from History. Games with 2 or more players never can.
+- The host can cancel an unfinished game, which deletes it for everyone. Only the host, so that someone
+  who is losing can't wipe the game.
+- Only finished solo games can be removed, from History. Finished games with 2 or more players never can.
   Giving up a solo game ends it with no winner, which moves it to History.
 - A player can have 20 unfinished games at most. The lobby lists open games from the last 24 hours.
 

@@ -214,6 +214,7 @@ form > .row { margin-top: 28px; }
 .hint + .minis { margin-top: 12px; }
 .manage { margin-top: 28px; }
 .manage > .link, .remove > .link { margin-left: -6px; }
+.manage > .link + .link { margin-left: 12px; }
 .clear { margin-top: 16px; }
 @media (max-width: 760px) {
   .play {
