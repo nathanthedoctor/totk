@@ -3,6 +3,7 @@ import { supabase, type Deck } from './db'
 
 export type Player = { id: string; username: string }
 export type Mode = 'line' | 'three_lines' | 'full' | 'most'
+/** Only some early games are mixed. New games are Standard or Combat. */
 export type GameDeck = Deck | 'mixed'
 export type Status = 'waiting' | 'playing' | 'paused' | 'finished'
 

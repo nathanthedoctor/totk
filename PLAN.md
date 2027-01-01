@@ -33,7 +33,7 @@ takes about a minute to wake. This app needs no server of its own, so we can ski
 1. **Sign in**: email and password, or a passkey. New players then pick a username. You stay signed
    in on each device until you sign out.
 2. **Lobby**: New game, Your games (resume), Open games (join), Rules, Challenges.
-3. **New game**: deck (Standard, Combat or Mixed), win mode, and the modes below.
+3. **New game**: deck (Standard or Combat), win mode, and the modes below.
 4. **Waiting room**: rules for this game, who has joined, each player's colour and symbol, a link to
    share, and Start (host only).
 5. **Board**: the game itself.
@@ -154,7 +154,8 @@ frontend code or in this repo, because the repo is public.
 - Hosting on Cloudflare Pages.
 - Look: see below.
 - Real accounts, so that strangers who find the game could play it too. No email validation.
-- Mixed deck: half Standard, half Combat. Topics shared by both decks appear once.
+- Two decks, Standard and Combat. A Mixed deck (half of each) was dropped on 2026-12-31; games already
+  made with it still work, so the database keeps supporting it.
 
 - Changes to the challenge and penalty lists: one signed-in player with the password suggests, a
   different one approves (`list_changes`). A deck can't shrink below what a board needs.

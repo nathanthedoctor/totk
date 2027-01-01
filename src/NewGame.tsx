@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { call, DECKS, EXTRA_MODES, MODES, useAction, type ExtraMode, type GameDeck, type Mode } from './games'
+import { call, DECKS, EXTRA_MODES, MODES, useAction, type ExtraMode, type Mode } from './games'
+import type { Deck } from './db'
+
+const CHOICES: Deck[] = ['standard', 'combat']
 
 export function NewGame() {
-  const [deck, setDeck] = useState<GameDeck>('standard')
+  const [deck, setDeck] = useState<Deck>('standard')
   const [mode, setMode] = useState<Mode>('line')
   const [on, setOn] = useState<Record<ExtraMode, boolean>>({ lockout: false, mirror: false, penalties: false })
   const { busy, error, run } = useAction()
@@ -29,7 +32,7 @@ export function NewGame() {
       >
         <fieldset>
           <legend>Challenges</legend>
-          {(Object.keys(DECKS) as GameDeck[]).map((d) => (
+          {CHOICES.map((d) => (
             <label key={d} className="option">
               <input type="radio" name="deck" checked={deck === d} onChange={() => setDeck(d)} />
               <span><strong>{DECKS[d].name}</strong><span className="muted small">{DECKS[d].about}</span></span>
