@@ -53,6 +53,8 @@ export type GameDetail = Omit<Game, 'game_players'> & {
   /** Null while unfinished, and when someone gave up a solo game. */
   winner_id: string | null
   finished_at: string | null
+  /** About the result, such as why the winner was changed. */
+  note: string | null
   /** Cards not given yet are secret, so only your own is ever among them. */
   penalty_cards: PenaltyCard[]
   game_players: (Game['game_players'][number] & { marks: { position: number; created_at: string }[] })[]
@@ -137,12 +139,12 @@ export async function fetchLobby(playerId: string): Promise<{ mine: Game[]; open
   }
 }
 
-export type FinishedGame = Game & { elapsed_ms: number; winner_id: string | null; finished_at: string }
+export type FinishedGame = Game & { elapsed_ms: number; winner_id: string | null; finished_at: string; note: string | null }
 
 export async function fetchHistory(playerId: string): Promise<FinishedGame[]> {
   const { data, error } = await supabase
     .from('games')
-    .select(`${GAME_FIELDS}, elapsed_ms, winner_id, finished_at, mine:game_players!inner (player_id)`)
+    .select(`${GAME_FIELDS}, elapsed_ms, winner_id, finished_at, note, mine:game_players!inner (player_id)`)
     .eq('status', 'finished')
     .eq('mine.player_id', playerId)
     .order('finished_at', { ascending: false })
@@ -157,7 +159,7 @@ export async function fetchGame(code: string): Promise<GameDetail | null> {
     .from('games')
     .select(
       `id, code, host_id, deck, mode, free_centre, lockout, mirror, penalties, status, created_at,
-      elapsed_ms, running_since, winner_id, finished_at,
+      elapsed_ms, running_since, winner_id, finished_at, note,
       game_tiles (board, position, text),
       penalty_cards (player_id, challenge, penalty, given_to, given_at_ms, done),
       game_players (player_id, mark, joined_at, gave_up, players (username), marks (position, created_at))`,

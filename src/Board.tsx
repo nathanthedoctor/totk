@@ -162,6 +162,7 @@ export function Board(props: { game: GameDetail; player: Player; reload: () => P
             ? 'Paused for everyone. Resume to mark squares.'
             : mostWins && game.mode !== 'most' ? 'Nobody can complete bingo rows to win, so most squares wins.' : MODES[game.mode].goal}
         </p>
+        {over && game.note && <p className="small goal">Note: {game.note}</p>}
         {!own && (
           <div className="viewing">
             <span className="person"><Mark mark={shown.mark} size={18} /> <span>{shown.players.username}'s board</span></span>

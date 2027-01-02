@@ -41,6 +41,7 @@ export function History({ player }: { player: Player }) {
                       {describeGame(g)}.{' '}
                       {new Date(g.finished_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
                     </p>
+                    {g.note && <p className="small">Note: {g.note}</p>}
                     {isSolo(g) && <RemoveGame game={g} onDone={reload} />}
                   </div>
                   <div className="outcome">
